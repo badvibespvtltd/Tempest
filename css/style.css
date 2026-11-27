@@ -107,6 +107,8 @@ button.tag.hot:hover{background:#ffe08a;border-color:#a87a00;text-decoration:und
 .hrow,.drow{display:grid;grid-template-columns:64px 52px minmax(150px,1fr) repeat(6,66px);align-items:center}
 .hrow{background:linear-gradient(var(--red1),var(--red2));color:#fff;font-weight:700;text-shadow:0 1px 1px #000a;text-align:center;padding:7px 0;position:sticky;top:0;z-index:5}
 .hrow .l{text-align:left}
+.grid.onevar{min-width:0}
+.grid.onevar .hrow,.grid.onevar .drow{grid-template-columns:64px 52px minmax(150px,1fr) 90px}
 .drow{min-height:42px;border-bottom:1px solid #00000026;color:#fff;font-weight:700;text-shadow:0 1px 2px #000b}
 .drow>*{padding:2px 4px}
 .drow .num{background:none;border:0;color:inherit;text-shadow:inherit;font-weight:700;text-align:center;padding:8px 0}
@@ -582,6 +584,8 @@ html:is([data-page=dex],[data-page=mydex])[data-theme=dark]:not([data-fx=off]) #
 @media(max-width:640px){
 .grid{min-width:470px}
 .hrow,.drow{grid-template-columns:44px 36px minmax(110px,1fr) repeat(6,46px)}
+.grid.onevar{min-width:0}
+.grid.onevar .hrow,.grid.onevar .drow{grid-template-columns:44px 36px minmax(110px,1fr) 70px}
 .hrow{font-size:12px}
 .drow .ico img{width:28px;height:28px}
 .ball{width:26px;height:26px}

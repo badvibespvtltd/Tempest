@@ -10,7 +10,7 @@ const LS_STAMP="vortexdex.clanstamp.v1";
 const LS_MINE="vortexdex.mine.v1";
 const LS_MISSING="vortexdex.mine.missing.v1";
 
-let profile="clan",manage=false,RAW=null,custom={},undoCustom=null,editing=null,iconPending=undefined,ALL=[],BYNAME=new Map(),LISTS={},owned={},prefs={region:"all",group:"all",mode:"table",map:"all",rar:"all",enc:"all",tm:"all",onlyMissing:false};
+let profile="clan",manage=false,RAW=null,custom={},undoCustom=null,editing=null,iconPending=undefined,ALL=[],BYNAME=new Map(),LISTS={},owned={},prefs={region:"all",group:"all",mode:"table",map:"all",rar:"all",enc:"all",tm:"all",vf:"all",onlyMissing:false};
 let storageOK=true,selected=-1,dataStamp="",undoSnapshot=null,toastTimer=0,pendingImport=null;
 
 const $=s=>document.querySelector(s);
@@ -172,9 +172,12 @@ function afterChange(){
   renderResult();
 }
 
-function stats(list){
+const vfOn=()=>prefs.vf!=="all";
+const vfMask=()=>vfOn()?1<<+prefs.vf:~0;
+function stats(list,mask){
+  if(mask==null)mask=~0;
   let total=0,have=0;
-  for(const r of list){total+=r.vs.length;have+=bits(getMask(r.name)&r.vmask)}
+  for(const r of list){const vm=r.vmask&mask;total+=bits(vm);have+=bits(getMask(r.name)&vm)}
   return {total,have,pct:total?Math.round(have*1000/total)/10:0};
 }
 function rowComplete(r){return bits(getMask(r.name)&r.vmask)===r.vs.length}
@@ -314,6 +317,7 @@ function syncSpawnSel(){
   $("#rarFilter").value=prefs.rar;
   $("#encFilter").value=prefs.enc;
   $("#tmFilter").value=prefs.tm;
+  $("#varFilter").value=prefs.vf;
 }
 function goToMap(m){
   prefs.map=m;
@@ -336,7 +340,7 @@ function setView(k){
   if(k.startsWith("region:")){prefs.region=k.slice(7);prefs.group="all"}
   else{prefs.group=k;prefs.region="all"}
   prefs.map="all";
-  prefs.rar=prefs.enc=prefs.tm="all";
+  prefs.rar=prefs.enc=prefs.tm=prefs.vf="all";
   syncSpawnSel();
   afterNav();
 }
@@ -344,25 +348,25 @@ function updateStats(){
   const t=stats(LISTS.all||[]);
   $("#totalBar").textContent=`${profile==="mine"?"My Pokédex":"Total Pokédex"} Completion: ${Math.round(t.pct)}%  (${t.have} / ${t.total})`;
   document.querySelectorAll("[data-rpct]").forEach(el=>{
-    const l=listFor(el.dataset.rpct,prefs.group),st=stats(l);
+    const l=listFor(el.dataset.rpct,prefs.group),st=stats(l,vfMask());
     el.textContent=`${st.have}/${st.total}`;
     el.title=Math.round(st.pct)+"%";
     el.closest(".tab").classList.toggle("dim",!l.length);
   });
   document.querySelectorAll("[data-gpct]").forEach(el=>{
-    const l=listFor(prefs.region,el.dataset.gpct),st=stats(l);
+    const l=listFor(prefs.region,el.dataset.gpct),st=stats(l,vfMask());
     el.textContent=`${st.have}/${st.total}`;
     el.title=Math.round(st.pct)+"%";
     el.closest(".sidebtn").classList.toggle("dim",!l.length);
   });
   const rb=$("#regionBar");
-  rb.hidden=$("#filter").value.trim()===""&&prefs.region==="all"&&prefs.group==="all"&&!mapActive();
+  rb.hidden=$("#filter").value.trim()===""&&prefs.region==="all"&&prefs.group==="all"&&!mapActive()&&!vfOn();
   if($("#filter").value.trim()!==""){
-    $("#regionBar").textContent=!mapActive()?"Search results from every region and group":`Search results on ${mapLabel()}`;
+    $("#regionBar").textContent=(!mapActive()?"Search results from every region and group":`Search results on ${mapLabel()}`)+(vfOn()?` · ${VARS[+prefs.vf]} only`:"");
   }else{
     const base=listFor(prefs.region,prefs.group);
-    const s=stats(!mapActive()?base:base.filter(onMap));
-    const name=[regionLabel(prefs.region)].concat(prefs.group==="all"?[]:[groupLabel(prefs.group)],!mapActive()?[]:[mapLabel()]).join(" · ");
+    const s=stats(!mapActive()?base:base.filter(onMap),vfMask());
+    const name=[regionLabel(prefs.region)].concat(prefs.group==="all"?[]:[groupLabel(prefs.group)],!mapActive()?[]:[mapLabel()],vfOn()?[VARS[+prefs.vf]]:[]).join(" · ");
     $("#regionBar").textContent=`${name} Completion: ${Math.round(s.pct)}%  (${s.have} / ${s.total})`;
   }
   if(prefs.mode==="overview")renderOverview();
@@ -407,6 +411,7 @@ function syncLineBadges(){
 function rowHTML(rec){
   let cells="";
   for(let v=0;v<VARS.length;v++){
+    if(vfOn()&&v!==+prefs.vf)continue;
     cells+=`<div class="cell" role="cell">${(rec.vmask>>v)&1?ballBtn(rec,v):""}</div>`;
   }
   const num=isNaN(rec.dexNum)?esc(rec.dex||"?"):"#"+String(rec.dexNum).padStart(4,"0");
@@ -434,6 +439,7 @@ function buildMaps(){
   if(!(prefs.rar in RARLAB))prefs.rar="all";
   if(!(prefs.enc in ENCLAB))prefs.enc="all";
   if(prefs.tm!=="day"&&prefs.tm!=="night")prefs.tm="all";
+  if(!(prefs.vf in VARS))prefs.vf="all";
   syncSpawnSel();
 }
 const PLANT=m=>/power plant/i.test(m);
@@ -461,7 +467,11 @@ function currentList(){
   const q=fold($("#filter").value);
   let list=q?(LISTS.all||[]).filter(r=>r.fold.includes(q)):listFor(prefs.region,prefs.group);
   if(mapActive())list=list.filter(onMap);
-  if(prefs.onlyMissing)list=list.filter(r=>!rowComplete(r)||lineMissing(r).length>0);
+  if(vfOn()){
+    const vi=+prefs.vf;
+    list=list.filter(r=>(r.vmask>>vi)&1);
+    if(prefs.onlyMissing)list=list.filter(r=>!isOwned(r,vi));
+  }else if(prefs.onlyMissing)list=list.filter(r=>!rowComplete(r)||lineMissing(r).length>0);
   return list;
 }
 const GRID_CHUNK=120,GRID_STEP=200;
@@ -491,9 +501,10 @@ function ensureRow(idx){
 }
 function renderGrid(){
   const list=currentList();
-  const key=[profile,prefs.region,prefs.group,prefs.map,prefs.rar,prefs.enc,prefs.tm,prefs.onlyMissing,$("#filter").value].join("|");
+  const key=[profile,prefs.region,prefs.group,prefs.map,prefs.rar,prefs.enc,prefs.tm,prefs.vf,prefs.onlyMissing,$("#filter").value].join("|");
   if(key!==gridKey){gridKey=key;gridLim=GRID_CHUNK}
-  const head=`<div class="hrow" role="row"><div role="columnheader">#</div><div role="columnheader"></div><div class="l" role="columnheader">Pokémon</div>${VARS.map(v=>`<div role="columnheader">${v}</div>`).join("")}</div>`;
+  const head=`<div class="hrow" role="row"><div role="columnheader">#</div><div role="columnheader"></div><div class="l" role="columnheader">Pokémon</div>${VARS.map((v,i)=>vfOn()&&i!==+prefs.vf?"":`<div role="columnheader">${v}</div>`).join("")}</div>`;
+  $("#grid").classList.toggle("onevar",vfOn());
   $("#grid").innerHTML=head+(list.length?list.slice(0,gridLim).map(rowHTML).join("")+moreHTML(list.length):`<div class="empty">Nothing to show here.</div>`);
   updateStats();
   if(selected>=0){
@@ -537,7 +548,7 @@ function openDetail(idx){
     prefs.group="all";
     prefs.onlyMissing=false;
     prefs.map="all";
-    prefs.rar=prefs.enc=prefs.tm="all";
+    prefs.rar=prefs.enc=prefs.tm=prefs.vf="all";
     syncSpawnSel();
     $("#mapFilter").value="all";
     $("#onlyMissing").checked=false;
@@ -620,7 +631,7 @@ function renderResult(){
     if(n.rec){
       const have=n.rec.vs.filter(v=>isOwned(n.rec,v)).length;
       st=have===n.rec.vs.length?"own":"miss";
-      if(prefs.onlyMissing&&st==="own")return "";
+      if(prefs.onlyMissing&&(vfOn()?(!((n.rec.vmask>>+prefs.vf)&1)||isOwned(n.rec,+prefs.vf)):st==="own"))return "";
       chips=n.rec.vs.map(v=>`<span class="vchip">${ballBtn(n.rec,v)}<span>${VARS[v]}</span></span>`).join("");
       label=`${have} / ${n.rec.vs.length}`;
     }
@@ -977,7 +988,7 @@ document.addEventListener("error",e=>{if(e.target&&e.target.tagName==="IMG")e.ta
 
 $("#filter").addEventListener("input",()=>renderGrid());
 $("#grid").addEventListener("click",e=>{if(e.target.closest("[data-gridmore]"))moreRows()});
-for(const [id,k] of [["#rarFilter","rar"],["#encFilter","enc"],["#tmFilter","tm"]])$(id).addEventListener("change",e=>{prefs[k]=e.target.value;persistPrefs();closeDetail();renderGrid()});
+for(const [id,k] of [["#rarFilter","rar"],["#encFilter","enc"],["#tmFilter","tm"],["#varFilter","vf"]])$(id).addEventListener("change",e=>{prefs[k]=e.target.value;persistPrefs();closeDetail();renderGrid()});
 $("#mapFilter").addEventListener("change",e=>{prefs.map=e.target.value;persistPrefs();closeDetail();renderGrid()});
 $("#onlyMissing").addEventListener("change",e=>{prefs.onlyMissing=e.target.checked;persistPrefs();renderGrid()});
 document.addEventListener("keydown",e=>{

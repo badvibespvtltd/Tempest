@@ -14,7 +14,10 @@
   var last = 0;
   var ambientAcc = 0;
   var resizeTimer = 0;
-  var pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, influence: 0, target: 0, seen: false };
+  var pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, influence: 0, target: 0, seen: false, speed: 0 };
+  var SCENES = window.FXScenes || {};
+  var scene = null;
+  var env = { W: 0, H: 0, dark: true, pointer: pointer };
 
   function rnd(a, b) {
     return a + Math.random() * (b - a);
@@ -204,12 +207,45 @@
     });
   }
 
-  function update(dt) {
+  function stepPointer(dt) {
     var k = 1 - Math.exp(-dt * 6);
     pointer.influence += (pointer.target - pointer.influence) * k;
     var kp = 1 - Math.exp(-dt * 14);
+    var ox = pointer.x;
+    var oy = pointer.y;
     pointer.x += (pointer.tx - pointer.x) * kp;
     pointer.y += (pointer.ty - pointer.y) * kp;
+    var sp = dt > 0 ? Math.hypot(pointer.x - ox, pointer.y - oy) / dt : 0;
+    pointer.speed += (sp - pointer.speed) * Math.min(1, dt * 10);
+  }
+
+  function syncEnv() {
+    env.W = W;
+    env.H = H;
+    env.dark = isDark();
+  }
+
+  function initScene() {
+    if (!scene) return;
+    syncEnv();
+    var inf = pointer.influence;
+    pointer.influence = 0;
+    scene.init(env);
+    for (var i = 0; i < 60; i++) scene.update(0.05, env);
+    pointer.influence = inf;
+  }
+
+  function renderScene(dt) {
+    accent(!dt);
+    syncEnv();
+    if (dt) scene.update(dt, env);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, W, H);
+    scene.draw(ctx, env);
+  }
+
+  function update(dt) {
 
     ambientAcc += dt * traces.length * 0.045;
     while (ambientAcc >= 1) {
@@ -369,6 +405,8 @@
     raf = requestAnimationFrame(frame);
     var dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    stepPointer(dt);
+    if (scene) return renderScene(dt);
     update(dt);
     draw(true);
   }
@@ -385,6 +423,7 @@
   }
 
   function drawStatic() {
+    if (scene) return renderScene(0);
     pulses = [];
     draw(false);
   }
@@ -399,6 +438,7 @@
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     build();
+    initScene();
     if (reduceQuery.matches) drawStatic();
   }
 
@@ -489,6 +529,38 @@
     if (e.target.closest("#btnTheme") && reduceQuery.matches && fxOn()) setTimeout(drawStatic, 0);
   });
 
+  var BGKEY = "tempest.bg";
+
+  function setBg(name, save) {
+    if (name !== "circuit" && !SCENES[name]) name = "circuit";
+    scene = name === "circuit" ? null : SCENES[name];
+    document.documentElement.setAttribute("data-bg", name);
+    if (save) try { localStorage.setItem(BGKEY, name); } catch (e) {}
+    var btns = document.querySelectorAll("[data-bg-pick]");
+    for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-bg-pick") === name ? "true" : "false");
+    pulses = [];
+    initScene();
+    if (fxOn() && reduceQuery.matches) drawStatic();
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-bg-pick]");
+    if (!b) return;
+    setBg(b.getAttribute("data-bg-pick"), true);
+    if (!fxOn()) setFx(true);
+  });
+
+  window.addEventListener("pointerdown", function (e) {
+    if (!scene || !scene.tap || !raf || !fxOn()) return;
+    if (e.target.closest && e.target.closest("a,button,input,select,textarea,label,summary,[role=button],[role=menu]")) return;
+    syncEnv();
+    scene.tap(e.clientX, e.clientY, env);
+  }, { passive: true });
+
+  var savedBg = "circuit";
+  try { savedBg = localStorage.getItem(BGKEY) || "circuit"; } catch (e) {}
+
   layout();
+  setBg(savedBg, false);
   setFx(saved === "on");
 })();

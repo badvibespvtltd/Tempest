@@ -520,6 +520,14 @@ html:is([data-page=dex],[data-page=mydex])[data-theme=dark]:not([data-fx=off]) #
 #btnFx:after{content:"";width:30px;height:17px;border-radius:9px;background:#55565e radial-gradient(circle,#fff 0 6px,#0000 7px) 3px 50%/17px 17px no-repeat;transition:background-color .15s,background-position .15s}
 #btnFx[aria-pressed=true]:after{background-color:var(--fx,#d00000);background-position:calc(100% - 3px) 50%}
 .mi.sep{border-top:1px solid #33343a;border-radius:0 0 8px 8px;margin-top:4px}
+.setmenu{min-width:260px}
+.mi-bg{padding:10px 12px 8px;border-top:1px solid #33343a;margin-top:4px}
+.mi-cap{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9a9ba5;margin-bottom:8px}
+.bgpick{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.bgpick button{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid #3a3b43;border-radius:8px;background:#25252b;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s}
+.bgpick button:hover{background:#2f2f37}
+.bgpick button[aria-pressed=true]{border-color:var(--fx,#d00000);background:color-mix(in srgb,var(--fx,#d00000) 18%,#25252b)}
+.bgpick i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}
 
 .hub{max-width:1100px}
 .hub-body{display:block}

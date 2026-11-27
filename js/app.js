@@ -112,7 +112,7 @@ $("#btnWipe").addEventListener("click",e=>{
   const w=e.currentTarget;
   if(!isOwner())return;
   if(!w.dataset.arm){w.dataset.arm="1";w.textContent="Click again to confirm";wipeTimer=setTimeout(wipeReset,4000);return}
-  const keep=["vortexdex.admin","vortexdex.theme","tempest.fx"];
+  const keep=["vortexdex.admin","vortexdex.theme","tempest.fx","tempest.bg"];
   try{
     const dead=[];
     for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(vortexdex|tempest)\./.test(k)&&!keep.includes(k))dead.push(k)}

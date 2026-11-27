@@ -9,6 +9,7 @@
   apply(get());
   function view(){var v=(location.hash||"#home").slice(1);return["home","dex","mydex","quiz","prices"].indexOf(v)<0?"home":v}
   document.documentElement.setAttribute("data-page",view());
+  try{document.documentElement.setAttribute("data-bg",localStorage.getItem("tempest.bg")||"circuit")}catch(e){}
   document.addEventListener("DOMContentLoaded",function(){apply(get())});
   document.addEventListener("click",function(e){
     if(!e.target.closest("#btnTheme"))return;

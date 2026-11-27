@@ -50,6 +50,19 @@
       <div class="setmenu" id="setMenu" role="menu" hidden>
         <button class="mi" id="btnFx" type="button" role="menuitem" aria-pressed="true">Effects: On</button>
         <button class="mi" id="btnTheme" type="button" role="menuitem">Light mode</button>
+        <div class="mi-bg" role="group" aria-label="Background theme">
+          <span class="mi-cap">Background</span>
+          <div class="bgpick">
+          <button type="button" data-bg-pick="circuit" aria-pressed="true"><i style="--c:#8c9bd0"></i>Circuit</button>
+          <button type="button" data-bg-pick="snow" aria-pressed="false"><i style="--c:#dceaff"></i>Snow</button>
+          <button type="button" data-bg-pick="fire" aria-pressed="false"><i style="--c:#ff7a2a"></i>Fire</button>
+          <button type="button" data-bg-pick="water" aria-pressed="false"><i style="--c:#3aa6ff"></i>Water</button>
+          <button type="button" data-bg-pick="storm" aria-pressed="false"><i style="--c:#9aa8ff"></i>Storm</button>
+          <button type="button" data-bg-pick="stars" aria-pressed="false"><i style="--c:#f4e7a1"></i>Stars</button>
+          <button type="button" data-bg-pick="sakura" aria-pressed="false"><i style="--c:#ffb7cb"></i>Sakura</button>
+          <button type="button" data-bg-pick="aurora" aria-pressed="false"><i style="--c:#4dffb0"></i>Aurora</button>
+          </div>
+        </div>
         <button class="mi danger sep" id="btnWipe" type="button" role="menuitem" hidden>Clear all saved data</button>
       </div>
     </div>
@@ -186,6 +199,7 @@
 <script src="data/home-stats.js"></script>
 <script src="js/admin.js"></script>
 <script src="js/app.js"></script>
+<script src="js/fx-scenes.js" defer></script>
 <script src="js/fx-field.js" defer></script>
 <script src="js/fx-cursor.js" defer></script>
 </body>

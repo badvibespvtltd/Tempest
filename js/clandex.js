@@ -3,6 +3,7 @@ const VARS=["Normal","Shiny","Dark","Mystic","Metallic","Shadow"];
 const TYPE_COLORS={normal:"#A8A77A",fire:"#EE8130",water:"#6390F0",electric:"#F7D02C",grass:"#7AC74C",ice:"#96D9D6",fighting:"#C22E28",poison:"#A33EA1",ground:"#E2BF65",flying:"#A98FF3",psychic:"#F95587",bug:"#A6B91A",rock:"#B6A136",ghost:"#735797",dragon:"#6F35FC",dark:"#705746",steel:"#B7B7CE",fairy:"#D685AD"};
 const REGIONS=[["Kanto",0,151],["Johto",152,251],["Hoenn",252,386],["Sinnoh",387,493],["Unova",494,649],["Kalos",650,721],["Alola",722,809],["Galar",810,905],["Paldea",906,1025],["Vortex",1026,Infinity]];
 const COLLECTIONS=[["Legendaries","Legendary"],["Ultra Beasts","Ultra Beast"],["Events","Event"],["Megas","Mega"],["Starters","Starter"],["Gigantamax","Gmax"],["Specials","Special"],["Fossils","Fossil"],["Paradox","Paradox"],["Premium","Premium"]];
+const COLL_KEYS=["coll:Regular"].concat(COLLECTIONS.map(([n])=>"coll:"+n));
 const LS_OWNED="vortexdex.owned.v1";
 const LS_PREFS="vortexdex.prefs.v1";
 const LS_CUSTOM="vortexdex.custom.v1";
@@ -187,12 +188,13 @@ const hasList=k=>!!(LISTS[k]&&LISTS[k].length);
 function buildLists(){
   LISTS={all:[],main:[],side:[]};
   REGIONS.forEach(([n])=>{LISTS["region:"+n]=[]});
-  COLLECTIONS.forEach(([n])=>{LISTS["coll:"+n]=[]});
+  COLL_KEYS.forEach(k=>{LISTS[k]=[]});
   for(const r of ALL){
     LISTS.all.push(r);
     (r.side?LISTS.side:LISTS.main).push(r);
     LISTS["region:"+r.region].push(r);
     if(r.coll)LISTS["coll:"+r.coll].push(r);
+    else if(!r.side)LISTS["coll:Regular"].push(r);
   }
 }
 const regionLabel=r=>r==="all"?"Full Pokédex":r+" Pokédex";
@@ -215,7 +217,7 @@ function renderTabs(){
   $("#tabs").innerHTML=tabBtn("all","All")+REGIONS.map(([n])=>n).filter(n=>hasList("region:"+n)).map(n=>tabBtn(n,n)).join("");
   $("#side").innerHTML=
     `<div class="sidehead">Pokédex</div>`+sideBtn("all","Full dex")+["main","side"].filter(hasList).map(g=>sideBtn(g,groupLabel(g))).join("")+
-    `<div class="sidehead">Collections</div>`+COLLECTIONS.map(([n])=>"coll:"+n).filter(hasList).map(g=>sideBtn(g,groupLabel(g))).join("");
+    `<div class="sidehead">Collections</div>`+COLL_KEYS.filter(hasList).map(g=>sideBtn(g,groupLabel(g))).join("");
   updateStats();
 }
 function ringHTML(k,label,big){
@@ -227,7 +229,7 @@ function renderOverview(){
   $("#overview").innerHTML=
     sec("Pokédex",["main","side"].filter(hasList).map(k=>ringHTML(k,viewLabel(k),true)).join(""))+
     sec("Regions",REGIONS.map(([n])=>"region:"+n).filter(hasList).map(k=>ringHTML(k,k.slice(7))).join(""))+
-    sec("Collections",COLLECTIONS.map(([n])=>"coll:"+n).filter(hasList).map(k=>ringHTML(k,k.slice(5))).join(""));
+    sec("Collections",COLL_KEYS.filter(hasList).map(k=>ringHTML(k,k.slice(5))).join(""));
 }
 function applyMode(){
   if(!["table","overview","breakdown"].includes(prefs.mode))prefs.mode="table";

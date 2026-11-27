@@ -937,13 +937,18 @@ document.addEventListener("click",e=>{
   if(t.closest("#btnMissing")){
     $("#missingText").value=lsGet(LS_MISSING)||"";
     $("#missingInfo").textContent="";
+    $("#missingUrl").value="";
     $("#missingDialog").showModal();
     return
   }
   if(t.closest("#missingDialog [data-act=close]")){$("#missingDialog").close();return}
   if(t.closest("#missingDialog [data-act=apply]")){
-    const txt=$("#missingText").value;
+    let txt=$("#missingText").value;
     if(!txt.trim()){$("#missingInfo").textContent="Paste a list first.";return}
+    if(asUrl(txt)){
+      loadMissingUrl(txt).then(ok=>{if(ok)t.closest("#missingDialog").querySelector("[data-act=apply]").click()});
+      return
+    }
     const r=applyMissing(txt);
     $("#missingInfo").innerHTML=r.count?`Marked <b>${r.count}</b> variants as missing across <b>${Object.keys(r.want).length}</b> Pokémon. Everything else is now registered.`+(r.bad.length?`<br>${r.bad.length} lines were not recognised: ${esc(r.bad.slice(0,8).join(", "))}${r.bad.length>8?"…":""}`:""):`Nothing in that list matched a Pokémon, so nothing changed.`+(r.bad.length?`<br>${esc(r.bad.slice(0,6).join(", "))}`:"");
     if(r.count)toast("Applied your missing list",true);
@@ -1011,6 +1016,54 @@ $("#btnClear").addEventListener("click",()=>{
   toast("Cleared your dex",true);
 });
 $("#toastUndo").addEventListener("click",undo);
+function asUrl(s){
+  s=String(s).trim();
+  if(/\s/.test(s))return null;
+  try{const u=new URL(s);return /^https?:$/.test(u.protocol)?u.href:null}catch(e){return null}
+}
+const URL_ROUTES=[u=>u,u=>"https://corsproxy.io/?url="+encodeURIComponent(u),u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u)];
+async function fetchText(url){
+  let last=null;
+  for(let i=0;i<URL_ROUTES.length;i++){
+    try{
+      const res=await fetch(URL_ROUTES[i](url),{cache:"no-store",credentials:"omit"});
+      if(!res.ok){last=new Error("HTTP "+res.status);if(i===0&&res.status===404)throw last;continue}
+      const txt=await res.text();
+      if(!txt.trim()){last=new Error("the file is empty");continue}
+      if(/^\s*<(!doctype|html)/i.test(txt)){last=new Error("that link is a web page, not a text file");continue}
+      return {txt,via:i}
+    }catch(e){last=e}
+  }
+  throw last||new Error("failed")
+}
+async function loadMissingUrl(raw){
+  const url=asUrl(raw),info=$("#missingInfo"),btn=$("#missingLoad");
+  if(!url){info.textContent="That does not look like a link.";return false}
+  btn.disabled=true;
+  info.textContent="Loading the list…";
+  try{
+    const r=await fetchText(url);
+    $("#missingText").value=r.txt;
+    $("#missingUrl").value="";
+    const n=r.txt.split(/\r?\n/).filter(l=>l.trim()).length;
+    info.textContent="Loaded "+n+" lines"+(r.via?" through a relay":"")+". Press Apply to use them.";
+    return true
+  }catch(e){
+    const m=e&&e.message||"";
+    info.textContent=/HTTP 4|HTTP 5|empty|web page/.test(m)?"Could not load that link: "+m+".":"Your browser could not read that link, and the relays could not either. Open the link, copy the text and paste it above instead."
+    return false
+  }finally{btn.disabled=false}
+}
+$("#missingLoad").addEventListener("click",()=>loadMissingUrl($("#missingUrl").value));
+$("#missingUrl").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();loadMissingUrl(e.target.value)}});
+$("#missingUrl").addEventListener("paste",e=>{
+  const t=(e.clipboardData&&e.clipboardData.getData("text"))||"";
+  if(asUrl(t)){e.preventDefault();$("#missingUrl").value=t.trim();loadMissingUrl(t)}
+});
+$("#missingText").addEventListener("paste",e=>{
+  const t=(e.clipboardData&&e.clipboardData.getData("text"))||"";
+  if(asUrl(t)&&!$("#missingText").value.trim()){e.preventDefault();loadMissingUrl(t)}
+});
 $("#missingFile").addEventListener("change",e=>{
   const f=e.target.files[0];
   e.target.value="";

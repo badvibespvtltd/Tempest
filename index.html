@@ -27,6 +27,7 @@
 <script src="js/theme.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/dark.css">
+<link rel="stylesheet" href="css/bingo.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -95,6 +96,11 @@
       <div class="tile-body"><h3>Pricelist</h3><p>Community price guide for valuable Pokémon, events, fossils, avatars and items, with search and sorting.</p><div class="tile-stat" id="statPrices">&nbsp;</div></div>
       <span class="tile-go">Open →</span>
     </a>
+    <a class="tile" id="tileBingo" href="#bingo" hidden style="--a:#2f9e44;--b:#0f4a22">
+      <div class="tile-art"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="26" width="44" height="30" rx="4"/><path d="M8 18h48v8H8zM32 18v38"/><path d="M32 18c-4-10-16-10-14-3 1.5 4 9 3 14 3zM32 18c4-10 16-10 14-3-1.5 4-9 3-14 3z"/></g></svg></div>
+      <div class="tile-body"><h3>Vortex Bingo</h3><p>Christmas event tracker. Log catches by name and ID, see what each one does to the board, and export or import progress.</p><div class="tile-stat" id="statBingo">&nbsp;</div></div>
+      <span class="tile-go">Open →</span>
+    </a>
   </div>
   </div>
 </div>
@@ -145,6 +151,11 @@
 <section class="panel" id="prices" aria-label="Pricelist" hidden style="max-width:1500px;margin:14px auto">
   <div class="bar">Pricelist</div>
   <div class="pr-wrap" id="prBody"></div>
+</section>
+
+<section class="panel" id="bingo" aria-label="Vortex Bingo" hidden style="max-width:1500px;margin:14px auto">
+  <div class="bar">Vortex Bingo · Christmas Event</div>
+  <div class="tb-wrap" id="tbBody"></div>
 </section>
 
 <dialog id="manageDialog">

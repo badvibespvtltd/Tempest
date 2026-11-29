@@ -1,11 +1,12 @@
 (function(){
 const $=s=>document.querySelector(s);
-const VIEWS=["home","dex","mydex","quiz","prices"];
+const VIEWS=["home","dex","mydex","quiz","prices","bingo"];
 const BUNDLES={
   dex:["data/pokemon.js","js/clandex.js"],
   mydex:["data/pokemon.js","js/clandex.js"],
   quiz:["?data/quiz-data.js","data/pokemon.js","data/quiz-moves.js","data/quiz-badges.js","data/quiz-footprints.js","data/quiz-items.js","js/quiz.js","js/study.js"],
-  prices:["data/pokemon.js","data/quiz-items.js","data/pricelist.js","data/avatars.js","js/prices.js"]
+  prices:["data/pokemon.js","data/quiz-items.js","data/pricelist.js","data/avatars.js","js/prices.js"],
+  bingo:["data/pokemon.js","js/bingo.js"]
 };
 const loaded={};
 function loadScript(raw){
@@ -42,30 +43,41 @@ function stats(){
   $("#statMine").textContent=mv?mv.toLocaleString()+" variants registered":"Nothing registered yet";
   const pc=window.VP?VP.count():(window.VORTEX_STATS&&VORTEX_STATS.prices)||0;
   $("#statPrices").textContent=pc?pc.toLocaleString()+" prices listed":"No price data yet";
+  $("#statBingo").textContent=bingoStat()||"Not started";
+}
+function bingoStat(){
+  try{
+    const s=JSON.parse(localStorage.getItem("tempest.bingo.v1")||"null");
+    if(!s||!s.players)return"";
+    const n=s.players.reduce((a,p)=>a+((p.entries||[]).length),0);
+    return n?n.toLocaleString()+" catches logged":"";
+  }catch(e){return""}
 }
 function route(){
   let v=(location.hash||"#home").slice(1);
-  if(!VIEWS.includes(v)||(v==="dex"&&!isOwner()))v="home";
+  if(!VIEWS.includes(v)||((v==="dex"||v==="bingo")&&!isOwner()))v="home";
   return v;
 }
 function show(){
   const v=route();
   const adm=isOwner();
   $("#tileClan").hidden=!adm;
-  document.querySelector(".tiles").classList.toggle("three",!adm);
+  $("#tileBingo").hidden=!adm;
+  document.querySelector(".tiles").classList.add("three");
   if(v===cur)return;
   const prev=cur;
   cur=v;
   want=v;
-  document.title=v==="home"?"Tempest":"Tempest · "+(v==="dex"?"ClanDex":v==="mydex"?"My Dex":v==="quiz"?"Quiz Practice":"Pricelist");
+  document.title=v==="home"?"Tempest":"Tempest · "+(v==="dex"?"ClanDex":v==="mydex"?"My Dex":v==="quiz"?"Quiz Practice":v==="bingo"?"Vortex Bingo":"Pricelist");
   document.documentElement.setAttribute("data-page",v);
-  $("#crumb").textContent=v==="dex"?"ClanDex":v==="mydex"?"My Dex":v==="quiz"?"Quiz Practice":v==="prices"?"Pricelist":"";
+  $("#crumb").textContent=v==="dex"?"ClanDex":v==="mydex"?"My Dex":v==="quiz"?"Quiz Practice":v==="prices"?"Pricelist":v==="bingo"?"Vortex Bingo":"";
   $("#btnHome").hidden=v==="home";
   $("#home").hidden=v!=="home";
   $("#app").hidden=true;
   $("#loader").hidden=true;
   $("#prices").hidden=true;
   $("#quiz").hidden=true;
+  $("#bingo").hidden=true;
   $("#dexTools").hidden=true;
   $("#viewLoad").hidden=true;
   if(prev==="quiz"&&window.VQ)VQ.close();
@@ -92,7 +104,9 @@ function reveal(v){
   $("#btnManage").hidden=!(v==="mydex"||isOwner());
   $("#prices").hidden=v!=="prices";
   $("#quiz").hidden=v!=="quiz";
+  $("#bingo").hidden=v!=="bingo";
   if(v==="quiz"&&window.VQ)VQ.open();
+  if(v==="bingo"&&window.TB)TB.open();
   if(v==="prices"&&window.VP)VP.open();
 }
 const menu=$("#setMenu"),gear=$("#btnSettings");

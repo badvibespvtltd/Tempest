@@ -33,10 +33,12 @@ const dexNum=sp=>parseInt(sp.dex,10);
 const isStarter=sp=>sp.class==="Starter";
 const isRare=sp=>sp.rarity==="rare"||sp.spawn_rarity==="Rare";
 const isMyth=sp=>MYTH.has(baseName(sp.name));
-const isLegendary=sp=>sp.class==="Legendary"&&!isMyth(sp);
+const LEGEND_EXTRA=new Set(["Koraidon","Miraidon"]);
+const isParadox=sp=>sp.class==="Paradox"&&!LEGEND_EXTRA.has(baseName(sp.name));
+const isLegendary=sp=>!isMyth(sp)&&(sp.class==="Legendary"||LEGEND_EXTRA.has(baseName(sp.name)));
 const isUB=sp=>sp.class==="Ultra Beast";
 const isMega=sp=>sp.class==="Mega";
-const isRoamLeg=sp=>sp.class==="Legendary"&&!isMyth(sp)&&((sp.location&&sp.location.kind==="roaming")||sp.roaming_type==="permanent");
+const isRoamLeg=sp=>isLegendary(sp)&&((sp.location&&sp.location.kind==="roaming")||sp.roaming_type==="permanent");
 const isRarePlus=sp=>["rare","legendary","ultra beast","paradox"].includes(sp.rarity)||sp.spawn_rarity==="Rare"||sp.spawn_rarity==="Legendary"||["Legendary","Ultra Beast","Paradox"].includes(sp.class);
 
 function resolveName(raw){
@@ -231,7 +233,7 @@ function evaluate(pl,S){
     const j=judge(e,seen,S);
     if(j.ok)V.push(Object.assign({e},j));else bad.push({e,code:j.code,reason:j.reason});
   }
-  const par=V.filter(x=>x.sp.class==="Paradox");
+  const par=V.filter(x=>isParadox(x.sp));
   let earned=0;
   if(par.length)earned=S.perParadox?new Set(par.map(x=>x.ck)).size:1;
   const freeAll=(pl.free||[]).filter(id=>TILE[id]);
@@ -505,7 +507,7 @@ function buildRules(){
     h("ul",{class:"tb-notes"},
       h("li",null,"Only catches dated 1–31 Dec count. Entries outside those dates are kept in the log but ignored."),
       h("li",null,"Forces of Nature needs Tornadus, Thundurus, Landorus and Enamorus, one catch of each in any variant (Therian forms accepted)."),
-      h("li",null,"Every Paradox catch earns its own freebie, with no limit. Each freebie crosses off any one tile. Catches with the same Pokémon ID count once."),
+      h("li",null,"Koraidon and Miraidon count as Legendary (not Paradox), so they earn no freebie. Every other Paradox catch earns its own freebie, with no limit. Each freebie crosses off any one tile. Catches with the same Pokémon ID count once."),
       h("li",null,"The ROTM tile is this month’s Roamer of the Month: "+RULES.rotm+", any variant."),
       h("li",null,"Rare means the wild spawn rarity “rare”. Legendary excludes Mythicals; Mythicals are matched by name (Mew, Celebi, Jirachi, Deoxys, Phione, Manaphy, Darkrai, Shaymin, Arceus, Victini, Keldeo, Meloetta, Genesect, Diancie, Hoopa, Volcanion, Magearna, Marshadow, Zeraora, Meltan, Melmetal, Zarude, Pecharunt)."),
       h("li",null,"“Variant” means Shiny, Dark, Mystic, Metallic or Shadow. Dark/Mys/Meta tiles need one Pokémon in each of those three; the same species may fill all three."),

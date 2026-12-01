@@ -31,7 +31,8 @@ function idx(){
 const baseName=n=>String(n).replace(/ \(.*$/,"");
 const dexNum=sp=>parseInt(sp.dex,10);
 const isStarter=sp=>sp.class==="Starter";
-const isRare=sp=>sp.rarity==="rare"||sp.spawn_rarity==="Rare";
+const isFirstStage=sp=>!evoData().inn.has(sp.name);
+const isRare=sp=>(sp.rarity==="rare"||sp.spawn_rarity==="Rare")&&isFirstStage(sp);
 const isMyth=sp=>MYTH.has(baseName(sp.name));
 const LEGEND_EXTRA=new Set(["Koraidon","Miraidon"]);
 const isParadox=sp=>sp.class==="Paradox"&&!LEGEND_EXTRA.has(baseName(sp.name));
@@ -81,7 +82,7 @@ function evoData(){
   const lines=paths.filter(p=>isRarePlus(pk[p[0]]));
   const byName=new Map();
   lines.forEach((p,i)=>{for(const n of p){if(!byName.has(n))byName.set(n,[]);byName.get(n).push(i)}});
-  _EVO={lines,byName};
+  _EVO={lines,byName,inn};
   return _EVO;
 }
 
@@ -90,10 +91,10 @@ const set=(...slots)=>()=>slots.map(s=>Array.isArray(s)?s:[s]);
 const TILES=[
  {id:"starters3",short:"3 Starters",label:"Catch 3 Starters",kind:"count",need:3,sp:isStarter,desc:"Catch 3 Starter-class Pokémon, any variant. Several entries with the same Pokémon ID count once."},
  {id:"regis",short:"Regis",label:"Complete the Regis (3)",kind:"set",slots:set("Regirock","Regice","Registeel"),desc:"Regirock, Regice and Registeel, any variant."},
- {id:"ssRare",short:"S/S Rare",label:"1 Shiny or Shadow Rare",kind:"count",need:1,sp:isRare,vars:SS,desc:"One Rare (wild spawn rarity “rare”) Pokémon in its Shiny or Shadow variant."},
+ {id:"ssRare",short:"S/S Rare",label:"1 Shiny or Shadow Rare",kind:"count",need:1,sp:isRare,vars:SS,desc:"One Rare Pokémon (wild spawn rarity “rare” and a first-stage form, not an evolution) in its Shiny or Shadow variant."},
  {id:"dogs",short:"Dog Trio",label:"Complete the Dog Trio",kind:"set",slots:set("Raikou","Entei","Suicune"),desc:"Raikou, Entei and Suicune, any variant."},
  {id:"exp",short:"3m Exp",label:"Train 3m Exp",kind:"exp",need:EXP_GOAL,desc:"Train 3,000,000 Exp. Not a catch: add the Exp you trained below."},
- {id:"dmmRare",short:"D/M/M Rare",label:"Dark/Mys/Meta Rare (1 of each)",kind:"dmm",sp:isRare,vars:DMM,desc:"A Rare Pokémon in each of Dark, Mystic and Metallic (the three can be different Pokémon)."},
+ {id:"dmmRare",short:"D/M/M Rare",label:"Dark/Mys/Meta Rare (1 of each)",kind:"dmm",sp:isRare,vars:DMM,desc:"A Rare Pokémon (first-stage form, not an evolution) in each of Dark, Mystic and Metallic. The three can be different Pokémon."},
  {id:"ssStarter",short:"S/S Starter",label:"1 Shiny or Shadow Starter",kind:"count",need:1,sp:isStarter,vars:SS,desc:"One Starter-class Pokémon in its Shiny or Shadow variant."},
  {id:"tapus",short:"Tapus",label:"Complete the Tapus",kind:"set",slots:set("Tapu Koko","Tapu Lele","Tapu Bulu","Tapu Fini"),desc:"Tapu Koko, Tapu Lele, Tapu Bulu and Tapu Fini, any variant."},
  {id:"clandex",short:"Clan Dex",label:"1 Clan Dex",kind:"clandex",need:1,desc:"One catch that fills a gap in the Clan Dex (a Pokémon and variant the clan has not registered). Checked against the published clan dex at the moment you log it."},
@@ -509,7 +510,7 @@ function buildRules(){
       h("li",null,"Forces of Nature needs Tornadus, Thundurus, Landorus and Enamorus, one catch of each in any variant (Therian forms accepted)."),
       h("li",null,"Koraidon and Miraidon count as Legendary (not Paradox), so they earn no freebie. Every other Paradox catch earns its own freebie, with no limit. Each freebie crosses off any one tile. Catches with the same Pokémon ID count once."),
       h("li",null,"The ROTM tile is this month’s Roamer of the Month: "+RULES.rotm+", any variant."),
-      h("li",null,"Rare means the wild spawn rarity “rare”. Legendary excludes Mythicals; Mythicals are matched by name (Mew, Celebi, Jirachi, Deoxys, Phione, Manaphy, Darkrai, Shaymin, Arceus, Victini, Keldeo, Meloetta, Genesect, Diancie, Hoopa, Volcanion, Magearna, Marshadow, Zeraora, Meltan, Melmetal, Zarude, Pecharunt)."),
+      h("li",null,"Rare means a first-stage Pokémon with the wild spawn rarity “rare”; evolved forms such as Pidgeotto do not count. Legendary excludes Mythicals; Mythicals are matched by name (Mew, Celebi, Jirachi, Deoxys, Phione, Manaphy, Darkrai, Shaymin, Arceus, Victini, Keldeo, Meloetta, Genesect, Diancie, Hoopa, Volcanion, Magearna, Marshadow, Zeraora, Meltan, Melmetal, Zarude, Pecharunt)."),
       h("li",null,"“Variant” means Shiny, Dark, Mystic, Metallic or Shadow. Dark/Mys/Meta tiles need one Pokémon in each of those three; the same species may fill all three."),
       h("li",null,"An evolution line counts when its first stage is Rare or better and every stage is logged, in any variant."),
       h("li",null,"One catch counts toward every tile it fits. Each completed diagonal earns the corner reward."),

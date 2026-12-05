@@ -10,8 +10,16 @@ const LS_CUSTOM="vortexdex.custom.v1";
 const LS_STAMP="vortexdex.clanstamp.v1";
 const LS_MINE="vortexdex.mine.v1";
 const LS_MISSING="vortexdex.mine.missing.v1";
+const LS_SEASON="vortexdex.season.v1";
+const SEASON_ALWAYS=new Set(["Premium","Events","Specials"]);
+const SEASON_OPT=["Megas","Gigantamax","Fossils"];
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const monthNow=()=>{const d=new Date();return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")};
+const monthLabel=id=>{const [y,m]=id.split("-").map(Number);return MONTHS[m-1]+" "+y};
+const validMonth=id=>/^\d{4}-(0[1-9]|1[0-2])$/.test(id||"");
+let seasonMonth=monthNow();
 
-let profile="clan",manage=false,RAW=null,custom={},undoCustom=null,editing=null,iconPending=undefined,ALL=[],BYNAME=new Map(),LISTS={},owned={},prefs={region:"all",group:"all",mode:"table",map:"all",rar:"all",enc:"all",tm:"all",vf:"all",onlyMissing:false};
+let profile="clan",manage=false,RAW=null,custom={},undoCustom=null,editing=null,iconPending=undefined,ALL=[],BYNAME=new Map(),LISTS={},owned={},prefs={region:"all",group:"all",mode:"table",map:"all",rar:"all",enc:"all",tm:"all",vf:"all",onlyMissing:false,sf:"all",seasonHide:[]};
 let storageOK=true,selected=-1,dataStamp="",undoSnapshot=null,toastTimer=0,pendingImport=null;
 
 const $=s=>document.querySelector(s);
@@ -46,15 +54,25 @@ function loadState(){
       lsSet(LS_STAMP,stamp);
     }
   }
-  profile=location.hash==="#mydex"?"mine":"clan";
-  if(profile==="mine")owned=loadOwned("mine");
+  profile=location.hash==="#mydex"?"mine":location.hash==="#season"?"season":"clan";
+  if(profile!=="clan")owned=loadOwned(profile);
 }
 const adminOn=()=>typeof window.isOwner==="function"&&window.isOwner();
+function seasonStore(){
+  try{const o=JSON.parse(lsGet(LS_SEASON)||"{}");if(o&&o.months&&typeof o.months==="object")return o}catch(e){}
+  return {months:{}};
+}
 function loadOwned(p){
+  if(p==="season"){const m=seasonStore().months[seasonMonth];return m&&typeof m==="object"?Object.assign({},m):{}}
   try{const o=JSON.parse(lsGet(p==="mine"?LS_MINE:LS_OWNED)||"{}");return o&&typeof o==="object"?o:{}}catch(e){return {}}
 }
 function persist(){
-  const ok=lsSet(profile==="mine"?LS_MINE:LS_OWNED,JSON.stringify(owned));
+  let ok;
+  if(profile==="season"){
+    const st=seasonStore();
+    if(Object.keys(owned).length)st.months[seasonMonth]=owned;else delete st.months[seasonMonth];
+    ok=lsSet(LS_SEASON,JSON.stringify(st));
+  }else ok=lsSet(profile==="mine"?LS_MINE:LS_OWNED,JSON.stringify(owned));
   setSaveState(ok);
 }
 function persistCustom(){setSaveState(lsSet(LS_CUSTOM,JSON.stringify(custom)))}
@@ -185,11 +203,13 @@ function rowComplete(r){return bits(getMask(r.name)&r.vmask)===r.vs.length}
 
 const viewLabel=k=>k==="main"?"Main Pokédex":k==="side"?"Side Pokédex":k.startsWith("region:")?k.slice(7)+" Pokédex":k.slice(5);
 const hasList=k=>!!(LISTS[k]&&LISTS[k].length);
+const seasonHidden=r=>profile==="season"&&!!r&&!!r.coll&&(SEASON_ALWAYS.has(r.coll)||(prefs.seasonHide||[]).includes(r.coll));
 function buildLists(){
   LISTS={all:[],main:[],side:[]};
   REGIONS.forEach(([n])=>{LISTS["region:"+n]=[]});
   COLL_KEYS.forEach(k=>{LISTS[k]=[]});
   for(const r of ALL){
+    if(seasonHidden(r))continue;
     LISTS.all.push(r);
     (r.side?LISTS.side:LISTS.main).push(r);
     LISTS["region:"+r.region].push(r);
@@ -348,7 +368,7 @@ function setView(k){
 }
 function updateStats(){
   const t=stats(LISTS.all||[]);
-  $("#totalBar").textContent=`${profile==="mine"?"My Pokédex":"Total Pokédex"} Completion: ${Math.round(t.pct)}%  (${t.have} / ${t.total})`;
+  $("#totalBar").textContent=`${profile==="mine"?"My Pokédex":profile==="season"?"Season Dex · "+monthLabel(seasonMonth):"Total Pokédex"} Completion: ${Math.round(t.pct)}%  (${t.have} / ${t.total})`;
   document.querySelectorAll("[data-rpct]").forEach(el=>{
     const l=listFor(el.dataset.rpct,prefs.group),st=stats(l,vfMask());
     el.textContent=`${st.have}/${st.total}`;
@@ -385,7 +405,7 @@ function iconTag(rec,cls){
 function lineMissing(rec){
   const out=[];
   for(const n of lineOf(rec.name).slice(1)){
-    if(!n.rec)continue;
+    if(!n.rec||seasonHidden(n.rec))continue;
     const miss=n.rec.vs.filter(v=>!isOwned(n.rec,v));
     if(miss.length)out.push({name:n.name,miss});
   }
@@ -469,6 +489,18 @@ function currentList(){
   const q=fold($("#filter").value);
   let list=q?(LISTS.all||[]).filter(r=>r.fold.includes(q)):listFor(prefs.region,prefs.group);
   if(mapActive())list=list.filter(onMap);
+  if(profile==="season"){
+    if(q)list=list.filter(r=>!seasonHidden(r));
+    const sf=prefs.sf;
+    if(vfOn()){
+      const vi=+prefs.vf;
+      list=list.filter(r=>(r.vmask>>vi)&1);
+      if(sf==="caught")list=list.filter(r=>isOwned(r,vi));
+      else if(sf==="not")list=list.filter(r=>!isOwned(r,vi));
+    }else if(sf==="caught")list=list.filter(r=>getMask(r.name)&r.vmask);
+    else if(sf==="not")list=list.filter(r=>!(getMask(r.name)&r.vmask));
+    return list;
+  }
   if(vfOn()){
     const vi=+prefs.vf;
     list=list.filter(r=>(r.vmask>>vi)&1);
@@ -503,7 +535,7 @@ function ensureRow(idx){
 }
 function renderGrid(){
   const list=currentList();
-  const key=[profile,prefs.region,prefs.group,prefs.map,prefs.rar,prefs.enc,prefs.tm,prefs.vf,prefs.onlyMissing,$("#filter").value].join("|");
+  const key=[profile,seasonMonth,prefs.sf,(prefs.seasonHide||[]).join(","),prefs.region,prefs.group,prefs.map,prefs.rar,prefs.enc,prefs.tm,prefs.vf,prefs.onlyMissing,$("#filter").value].join("|");
   if(key!==gridKey){gridKey=key;gridLim=GRID_CHUNK}
   const head=`<div class="hrow" role="row"><div role="columnheader">#</div><div role="columnheader"></div><div class="l" role="columnheader">Pokémon</div>${VARS.map((v,i)=>vfOn()&&i!==+prefs.vf?"":`<div role="columnheader">${v}</div>`).join("")}</div>`;
   $("#grid").classList.toggle("onevar",vfOn());
@@ -549,6 +581,8 @@ function openDetail(idx){
     prefs.region="all";
     prefs.group="all";
     prefs.onlyMissing=false;
+    prefs.sf="all";
+    $("#seasonFilter").value="all";
     prefs.map="all";
     prefs.rar=prefs.enc=prefs.tm=prefs.vf="all";
     syncSpawnSel();
@@ -633,7 +667,7 @@ function renderResult(){
     if(n.rec){
       const have=n.rec.vs.filter(v=>isOwned(n.rec,v)).length;
       st=have===n.rec.vs.length?"own":"miss";
-      if(prefs.onlyMissing&&(vfOn()?(!((n.rec.vmask>>+prefs.vf)&1)||isOwned(n.rec,+prefs.vf)):st==="own"))return "";
+      if(profile!=="season"&&prefs.onlyMissing&&(vfOn()?(!((n.rec.vmask>>+prefs.vf)&1)||isOwned(n.rec,+prefs.vf)):st==="own"))return "";
       chips=n.rec.vs.map(v=>`<span class="vchip">${ballBtn(n.rec,v)}<span>${VARS[v]}</span></span>`).join("");
       label=`${have} / ${n.rec.vs.length}`;
     }
@@ -642,7 +676,7 @@ function renderResult(){
   });
   const head=`<div class="dhead"><h3>${esc(root.name)}: evolution line</h3><span class="sp"></span>${window.isOwner&&window.isOwner()&&profile==="clan"?`<button type="button" class="btn ghost small dedit">Edit</button>`:""}<button type="button" class="btn ghost small dclose">Close</button></div>`;
   box.setAttribute("aria-label",`Details for ${root.name}`);
-  const note=prefs.onlyMissing?`<p style="margin:0 0 8px;font-size:12px;color:var(--muted)">Showing only the incomplete evolutions. Untick "Only incomplete" to see the whole line.</p>`:"";
+  const note=profile!=="season"&&prefs.onlyMissing?`<p style="margin:0 0 8px;font-size:12px;color:var(--muted)">Showing only the incomplete evolutions. Untick "Only incomplete" to see the whole line.</p>`:"";
   box.innerHTML=head+note+`<ul class="line">${rows.join("")}</ul>`;
 }
 
@@ -654,7 +688,8 @@ function buildPayload(){
     if(list.length)out[name]=list;
   });
   const payload={app:"vortex-dex",version:1,exported:new Date().toISOString(),dataGenerated:dataStamp,count:Object.keys(out).length,owned:out};
-  if(Object.keys(custom).length)payload.custom=custom;
+  if(profile==="season")payload.season=seasonMonth;
+  else if(Object.keys(custom).length)payload.custom=custom;
   return payload;
 }
 function downloadText(text,type,name){
@@ -672,7 +707,7 @@ function dateStamp(){
 }
 function exportData(){
   const payload=buildPayload();
-  downloadText(JSON.stringify(payload,null,1),"application/json",`vortex-${profile==="mine"?"my":"clan"}-dex-${dateStamp()}.json`);
+  downloadText(JSON.stringify(payload,null,1),"application/json",profile==="season"?`season-dex-${seasonMonth}.json`:`vortex-${profile==="mine"?"my":"clan"}-dex-${dateStamp()}.json`);
   toast(`Exported ${payload.count} Pokémon`);
 }
 function exportSite(){
@@ -684,7 +719,7 @@ function parseImport(text){
   const obj=JSON.parse(text);
   const src=obj&&obj.owned&&typeof obj.owned==="object"?obj.owned:obj;
   const result={},unknown=[];
-  const cust=obj&&obj.custom&&typeof obj.custom==="object"?obj.custom:{};
+  const cust=profile!=="season"&&obj&&obj.custom&&typeof obj.custom==="object"?obj.custom:{};
   let entries=0;
   for(const [name,val] of Object.entries(src)){
     if(!Array.isArray(val))continue;
@@ -695,7 +730,7 @@ function parseImport(text){
     entries+=bits(m);
     if(!BYNAME.has(name)&&!cust[name])unknown.push(name);
   }
-  return {result,unknown,entries,cust};
+  return {result,unknown,entries,cust,season:obj&&validMonth(obj.season)?obj.season:null};
 }
 function startImport(text){
   let parsed;
@@ -704,7 +739,8 @@ function startImport(text){
   const nc=Object.keys(parsed.cust).length;
   if(!n&&!nc){toast("No registered Pokémon found in that file");return}
   pendingImport=parsed;
-  $("#importInfo").innerHTML=`The file has <b>${n}</b> Pokémon (${parsed.entries} registered variants)`+(nc?` and <b>${nc}</b> Pokémon you added or edited`:"")+`.`+(parsed.unknown.length?`<br>${parsed.unknown.length} are not in your current data and are kept but not shown: ${esc(parsed.unknown.slice(0,5).join(", "))}${parsed.unknown.length>5?"…":""}.`:"")+`<br><br><b>Merge</b> adds them to what you have. <b>Replace</b> discards your current ticks first.`;
+  if(profile==="season"&&parsed.season&&parsed.season!==seasonMonth)setSeasonMonth(parsed.season);
+  $("#importInfo").innerHTML=(profile==="season"?`Importing into <b>${monthLabel(seasonMonth)}</b>.<br>`:"")+`The file has <b>${n}</b> Pokémon (${parsed.entries} registered variants)`+(nc?` and <b>${nc}</b> Pokémon you added or edited`:"")+`.`+(parsed.unknown.length?`<br>${parsed.unknown.length} are not in your current data and are kept but not shown: ${esc(parsed.unknown.slice(0,5).join(", "))}${parsed.unknown.length>5?"…":""}.`:"")+`<br><br><b>Merge</b> adds them to what you have. <b>Replace</b> discards your current ticks first.`;
   $("#importDialog").showModal();
 }
 function applyImport(mode){
@@ -719,7 +755,7 @@ function applyImport(mode){
   persistCustom();
   closeDetail();
   reindex();
-  toast(mode==="replace"?"Replaced your dex":"Merged into your dex",true);
+  toast(mode==="replace"?(profile==="season"?"Replaced "+monthLabel(seasonMonth):"Replaced your dex"):(profile==="season"?"Merged into "+monthLabel(seasonMonth):"Merged into your dex"),true);
 }
 function parseMissing(text){
   const want={},bad=[];
@@ -762,27 +798,51 @@ function applyMissing(text){
   renderGrid();
   return r;
 }
+function fillMonths(){
+  const ids=[...new Set([monthNow(),seasonMonth,...Object.keys(seasonStore().months)])].filter(validMonth).sort().reverse();
+  $("#seasonMonth").innerHTML=ids.map(id=>`<option value="${id}">${monthLabel(id)}${id===monthNow()?" (current)":""}</option>`).join("");
+  $("#seasonMonth").value=seasonMonth;
+}
+function setSeasonMonth(id){
+  if(!validMonth(id)||id===seasonMonth)return;
+  if(profile==="season")persist();
+  seasonMonth=id;
+  if(profile==="season"){owned=loadOwned("season");undoSnapshot=null;undoCustom=null;closeDetail()}
+  fillMonths();
+  renderGrid();
+  renderResult();
+}
 function updateProfileUI(){
-  const mine=profile==="mine",can=mine||adminOn();
+  const mine=profile==="mine",season=profile==="season",can=mine||season||adminOn();
   $("#btnMissing").hidden=!mine;
-  $("#btnSite").hidden=mine;
+  $("#btnSite").hidden=mine||season;
+  document.querySelectorAll(".seasonOnly").forEach(el=>el.hidden=!season);
+  $("#onlyMissingWrap").hidden=season;
+  if(season){
+    fillMonths();
+    $("#seasonFilter").value=["all","caught","not"].includes(prefs.sf)?prefs.sf:"all";
+    document.querySelectorAll("[data-shide]").forEach(cb=>cb.checked=(prefs.seasonHide||[]).includes(cb.dataset.shide));
+  }
   $("#btnManage").hidden=!can;
   if(!can&&manage)setManage(false);
   const dt=$("#dexTools");
   if(dt&&!$("#app").hidden)dt.hidden=!can;
   const dsec=$("#dex");
-  if(dsec)dsec.setAttribute("aria-label",mine?"My Pokédex":"Clan Pokédex");
+  if(dsec)dsec.setAttribute("aria-label",mine?"My Pokédex":season?"Season Dex":"Clan Pokédex");
 }
 function setProfile(p){
   if(p===profile)return;
   persist();
   if(manage)setManage(false);
+  const relist=p==="season"||profile==="season";
   profile=p;
-  owned=p==="mine"?loadOwned("mine"):loadOwned("clan");
+  if(p==="season")seasonMonth=monthNow();
+  owned=loadOwned(p);
   undoSnapshot=null;
   undoCustom=null;
   closeDetail();
   updateProfileUI();
+  if(relist){buildLists();validatePrefs();renderTabs();applyMode()}
   renderGrid();
   renderResult();
 }
@@ -993,6 +1053,18 @@ $("#grid").addEventListener("click",e=>{if(e.target.closest("[data-gridmore]"))m
 for(const [id,k] of [["#rarFilter","rar"],["#encFilter","enc"],["#tmFilter","tm"],["#varFilter","vf"]])$(id).addEventListener("change",e=>{prefs[k]=e.target.value;persistPrefs();closeDetail();renderGrid()});
 $("#mapFilter").addEventListener("change",e=>{prefs.map=e.target.value;persistPrefs();closeDetail();renderGrid()});
 $("#onlyMissing").addEventListener("change",e=>{prefs.onlyMissing=e.target.checked;persistPrefs();renderGrid()});
+$("#seasonFilter").addEventListener("change",e=>{prefs.sf=e.target.value;persistPrefs();closeDetail();renderGrid()});
+$("#seasonMonth").addEventListener("change",e=>setSeasonMonth(e.target.value));
+document.querySelectorAll("[data-shide]").forEach(cb=>cb.addEventListener("change",()=>{
+  prefs.seasonHide=[...document.querySelectorAll("[data-shide]:checked")].map(x=>x.dataset.shide).filter(x=>SEASON_OPT.includes(x));
+  persistPrefs();
+  closeDetail();
+  buildLists();
+  validatePrefs();
+  renderTabs();
+  applyMode();
+  renderGrid();
+}));
 document.addEventListener("keydown",e=>{
   const typing=/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
   if(e.key==="/"&&!typing){e.preventDefault();prefs.mode="table";applyMode();$("#filter").focus();$("#filter").select()}
@@ -1019,14 +1091,14 @@ $("#importDialog").addEventListener("click",e=>{
 });
 $("#btnClear").addEventListener("click",()=>{
   if(!Object.keys(owned).length){toast("Nothing is registered yet");return}
-  if(!confirm("Clear every registered Pokémon? You can undo right after."))return;
+  if(!confirm(profile==="season"?`Clear every catch for ${monthLabel(seasonMonth)}? You can undo right after.`:"Clear every registered Pokémon? You can undo right after."))return;
   undoSnapshot=JSON.stringify(owned);
   undoCustom=null;
   owned={};
   persist();
   renderGrid();
   renderResult();
-  toast("Cleared your dex",true);
+  toast(profile==="season"?"Cleared "+monthLabel(seasonMonth):"Cleared your dex",true);
 });
 $("#toastUndo").addEventListener("click",undo);
 function asUrl(s){

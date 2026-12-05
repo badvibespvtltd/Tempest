@@ -1,9 +1,10 @@
 (function(){
 const $=s=>document.querySelector(s);
-const VIEWS=["home","dex","mydex","quiz","prices","bingo"];
+const VIEWS=["home","dex","mydex","season","quiz","prices","bingo"];
 const BUNDLES={
   dex:["data/pokemon.js","js/clandex.js"],
   mydex:["data/pokemon.js","js/clandex.js"],
+  season:["data/pokemon.js","js/clandex.js"],
   quiz:["?data/quiz-data.js","data/pokemon.js","data/quiz-moves.js","data/quiz-badges.js","data/quiz-footprints.js","data/quiz-items.js","js/quiz.js","js/study.js"],
   prices:["data/pokemon.js","data/quiz-items.js","data/pricelist.js","data/avatars.js","js/prices.js"],
   bingo:["data/pokemon.js","js/bingo.js"]
@@ -41,6 +42,9 @@ function stats(){
   $("#statDex").textContent=v?v.toLocaleString()+" variants registered":"Nothing registered yet";
   const mine=jget("vortexdex.mine.v1")||{};let mv=0;for(const k in mine)mv+=bits(mine[k]);
   $("#statMine").textContent=mv?mv.toLocaleString()+" variants registered":"Nothing registered yet";
+  const d=new Date(),sm=(jget("vortexdex.season.v1")||{}).months||{},cur=sm[d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")]||{};
+  let sv=0;for(const k in cur)sv+=bits(cur[k]);
+  $("#statSeason").textContent=sv?sv.toLocaleString()+" variants this season":"Nothing caught this season yet";
   const pc=window.VP?VP.count():(window.VORTEX_STATS&&VORTEX_STATS.prices)||0;
   $("#statPrices").textContent=pc?pc.toLocaleString()+" prices listed":"No price data yet";
   $("#statBingo").textContent=bingoStat()||"Not started";
@@ -68,9 +72,9 @@ function show(){
   const prev=cur;
   cur=v;
   want=v;
-  document.title=v==="home"?"Tempest":"Tempest · "+(v==="dex"?"ClanDex":v==="mydex"?"My Dex":v==="quiz"?"Quiz Practice":v==="bingo"?"Vortex Bingo":"Pricelist");
+  document.title=v==="home"?"Tempest":"Tempest · "+(v==="dex"?"ClanDex":v==="mydex"?"My Dex":v==="season"?"Season Dex":v==="quiz"?"Quiz Practice":v==="bingo"?"Vortex Bingo":"Pricelist");
   document.documentElement.setAttribute("data-page",v);
-  $("#crumb").textContent=v==="dex"?"ClanDex":v==="mydex"?"My Dex":v==="quiz"?"Quiz Practice":v==="prices"?"Pricelist":v==="bingo"?"Vortex Bingo":"";
+  $("#crumb").textContent=v==="dex"?"ClanDex":v==="mydex"?"My Dex":v==="season"?"Season Dex":v==="quiz"?"Quiz Practice":v==="prices"?"Pricelist":v==="bingo"?"Vortex Bingo":"";
   $("#btnHome").hidden=v==="home";
   $("#home").hidden=v!=="home";
   $("#app").hidden=true;
@@ -86,7 +90,7 @@ function show(){
   $("#viewLoad").textContent="Loading…";
   $("#viewLoad").hidden=false;
   loadView(v).then(()=>{
-    if(want!==v){if(want!=="dex"&&want!=="mydex")$("#app").hidden=true;return}
+    if(want!==v){if(want!=="dex"&&want!=="mydex"&&want!=="season")$("#app").hidden=true;return}
     $("#viewLoad").hidden=true;
     reveal(v);
   }).catch(()=>{
@@ -96,12 +100,12 @@ function show(){
 }
 function reveal(v){
   const ready=$("#app").dataset.ready==="1";
-  const isDex=v==="dex"||v==="mydex";
-  if(isDex&&window.ClanDexApp)ClanDexApp.setProfile(v==="mydex"?"mine":"clan");
+  const isDex=v==="dex"||v==="mydex"||v==="season";
+  if(isDex&&window.ClanDexApp)ClanDexApp.setProfile(v==="mydex"?"mine":v==="season"?"season":"clan");
   $("#app").hidden=!(isDex&&ready);
   $("#loader").hidden=!(isDex&&!ready);
-  $("#dexTools").hidden=!(isDex&&(v==="mydex"||isOwner()));
-  $("#btnManage").hidden=!(v==="mydex"||isOwner());
+  $("#dexTools").hidden=!(isDex&&(v==="mydex"||v==="season"||isOwner()));
+  $("#btnManage").hidden=!(v==="mydex"||v==="season"||isOwner());
   $("#prices").hidden=v!=="prices";
   $("#quiz").hidden=v!=="quiz";
   $("#bingo").hidden=v!=="bingo";

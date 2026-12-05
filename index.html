@@ -86,6 +86,11 @@
       <div class="tile-body"><h3>My Dex</h3><p>Your own Pokédex, kept in this browser. Mark what you own, see what is missing, and import or export your list.</p><div class="tile-stat" id="statMine">&nbsp;</div></div>
       <span class="tile-go">Open →</span>
     </a>
+    <a class="tile" href="#season" style="--a:#1fa37a;--b:#6b4c00">
+      <div class="tile-art"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="12" width="48" height="44" rx="6"/><path d="M8 24h48M20 6v12M44 6v12"/></g><path d="M32 30v16M24 38h16" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></div>
+      <div class="tile-body"><h3>Season Dex</h3><p>What you have caught this season, month by month. Import your season export or tick it yourself; it starts fresh on the 1st.</p><div class="tile-stat" id="statSeason">&nbsp;</div></div>
+      <span class="tile-go">Open →</span>
+    </a>
     <a class="tile" href="#quiz" style="--a:#3a7bd5;--b:#12305e">
       <div class="tile-art"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14h44a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H30l-12 10V44h-8a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z"/><path d="M26 25a6 6 0 1 1 9 5c-2 1.2-3 2-3 4"/></g><circle cx="32" cy="38.5" r="2.2" fill="#fff"/></svg></div>
       <div class="tile-body"><h3>Quiz Practice</h3><p>Practice for the hourly Discord quiz: types, unscrambles, evolutions, badges, footprints and more.</p></div>
@@ -126,7 +131,10 @@
         <label>Encounter <select id="encFilter" aria-label="Encounter type"><option value="all">Any</option><option value="grass">🌿 Grass</option><option value="water">💧 Water</option><option value="cave">⛰️ Cave</option><option value="land">🏞️ Land</option><option value="floor">🪜 Floor</option><option value="plant">⚡ Power Plant</option></select></label>
         <label>Time <select id="tmFilter" aria-label="Day or night"><option value="all">Any</option><option value="day">☀️ Day</option><option value="night">🌙 Night</option></select></label>
         <label>Variant <select id="varFilter" aria-label="Show only this variant"><option value="all">Any</option><option value="0">Normal</option><option value="1">Shiny</option><option value="2">Dark</option><option value="3">Mystic</option><option value="4">Metallic</option><option value="5">Shadow</option></select></label>
-        <label><input type="checkbox" id="onlyMissing"> Only incomplete</label>
+        <label id="onlyMissingWrap"><input type="checkbox" id="onlyMissing"> Only incomplete</label>
+        <label class="seasonOnly" hidden>Season <select id="seasonMonth" aria-label="Season month"></select></label>
+        <label class="seasonOnly" hidden>This season <select id="seasonFilter" aria-label="Caught this season"><option value="all">Any</option><option value="caught">Caught</option><option value="not">Not caught</option></select></label>
+        <span class="seasonOnly seasonHide" hidden>Hide <label><input type="checkbox" data-shide="Megas"> Megas</label><label><input type="checkbox" data-shide="Gigantamax"> Gigantamax</label><label><input type="checkbox" data-shide="Fossils"> Fossils</label></span>
         <button type="button" class="btn ghost small" id="btnManage" aria-pressed="false">Manage entries: Off</button>
       </div>
       <div class="dexbody">

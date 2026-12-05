@@ -102,6 +102,8 @@ button.tag.hot:hover{background:#ffe08a;border-color:#a87a00;text-decoration:und
 .filters input[type=search]{max-width:260px;padding:5px 10px}
 .filters select{width:auto;padding:5px 8px}
 .filters label{display:flex;gap:6px;align-items:center;user-select:none}
+.seasonHide{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seasonHide label{gap:4px}
 .scroller{overflow:auto;max-height:var(--tableh)}
 .grid{min-width:700px}
 .hrow,.drow{display:grid;grid-template-columns:64px 52px minmax(150px,1fr) repeat(6,66px);align-items:center}

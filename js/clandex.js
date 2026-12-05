@@ -12,7 +12,9 @@ const LS_MINE="vortexdex.mine.v1";
 const LS_MISSING="vortexdex.mine.missing.v1";
 const LS_SEASON="vortexdex.season.v1";
 const SEASON_ALWAYS=new Set(["Premium","Events","Specials"]);
-const SEASON_OPT=["Megas","Gigantamax","Fossils"];
+const SEASON_OPT=["Megas","Gigantamax","Fossils","Happiness","Items"];
+const NOT_ITEM=new Set(["Rare Candy","Max Soup","Heart","Female","Male","Night","Day","Dusk","TM"]);
+const MEGA_STONE=/(ite|inite)( [XY])?$/i;
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const monthNow=()=>{const d=new Date();return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")};
 const monthLabel=id=>{const [y,m]=id.split("-").map(Number);return MONTHS[m-1]+" "+y};
@@ -141,6 +143,7 @@ function reindex(){
   ALL=Object.values(pk).map(prepare);
   ALL.sort((a,b)=>(isNaN(a.dexNum)?1e9:a.dexNum)-(isNaN(b.dexNum)?1e9:b.dexNum)||a.rank-b.rank||a.name.localeCompare(b.name));
   ALL.forEach((r,i)=>{r.idx=i;BYNAME.set(r.name,r)});
+  tagEvos();
   buildLists();
   validatePrefs();
   buildMaps();
@@ -203,7 +206,35 @@ function rowComplete(r){return bits(getMask(r.name)&r.vmask)===r.vs.length}
 
 const viewLabel=k=>k==="main"?"Main Pokédex":k==="side"?"Side Pokédex":k.startsWith("region:")?k.slice(7)+" Pokédex":k.slice(5);
 const hasList=k=>!!(LISTS[k]&&LISTS[k].length);
-const seasonHidden=r=>profile==="season"&&!!r&&!!r.coll&&(SEASON_ALWAYS.has(r.coll)||(prefs.seasonHide||[]).includes(r.coll));
+const seasonHidden=r=>{
+  if(profile!=="season"||!r)return false;
+  const h=prefs.seasonHide||[];
+  if(r.coll&&(SEASON_ALWAYS.has(r.coll)||h.includes(r.coll)))return true;
+  return (r.hapEvo&&h.includes("Happiness"))||(r.itemEvo&&h.includes("Items"));
+};
+function tagEvos(){
+  for(const r of ALL){r.hapEvo=false;r.itemEvo=false}
+  for(const r of ALL)for(const e of r.evolves_into||[]){
+    const t=BYNAME.get(e.to);
+    if(!t||(t.spawns&&t.spawns.length))continue;
+    const items=e.items||[],req=e.requirement||"";
+    if(/happi/i.test(req)||items.includes("Heart"))t.hapEvo=true;
+    if(t.class!=="Mega"&&(/stone/i.test(req)||items.some(i=>!NOT_ITEM.has(i)&&!MEGA_STONE.test(i))))t.itemEvo=true;
+  }
+  let changed=true;
+  while(changed){
+    changed=false;
+    for(const r of ALL){
+      if(!r.hapEvo&&!r.itemEvo)continue;
+      for(const e of r.evolves_into||[]){
+        const t=BYNAME.get(e.to);
+        if(!t||(t.spawns&&t.spawns.length)||t.class==="Mega")continue;
+        if(r.hapEvo&&!t.hapEvo){t.hapEvo=true;changed=true}
+        if(r.itemEvo&&!t.itemEvo){t.itemEvo=true;changed=true}
+      }
+    }
+  }
+}
 function buildLists(){
   LISTS={all:[],main:[],side:[]};
   REGIONS.forEach(([n])=>{LISTS["region:"+n]=[]});

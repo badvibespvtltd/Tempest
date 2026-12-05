@@ -12,7 +12,36 @@ const LS_MINE="vortexdex.mine.v1";
 const LS_MISSING="vortexdex.mine.missing.v1";
 const LS_SEASON="vortexdex.season.v1";
 const SEASON_ALWAYS=new Set(["Premium","Events","Specials"]);
-const SEASON_OPT=["Megas","Gigantamax","Fossils","Happiness","Items"];
+const SEASON_OPT=["Megas","Gigantamax","Fossils","Happiness","MartItems","OtherItems"];
+let MART=null,martLoading=false;
+function needPrices(){
+  if(window.VORTEX_PRICES||martLoading)return;
+  martLoading=true;
+  const el=document.createElement("script");
+  el.src="data/pricelist.js?v="+Date.now();
+  el.onload=()=>{
+    MART=null;
+    if(!ALL.length)return;
+    tagEvos();
+    if(profile==="season"){buildLists();validatePrefs();renderTabs();applyMode();renderGrid()}
+  };
+  el.onerror=()=>{martLoading=false};
+  document.body.appendChild(el);
+}
+function martItems(){
+  if(MART)return MART;
+  const pr=window.VORTEX_PRICES;
+  if(!pr){needPrices();return new Set()}
+  MART=new Set();
+  (function walk(o){
+    if(Array.isArray(o)){o.forEach(walk);return}
+    if(!o||typeof o!=="object")return;
+    const pm=o.prices&&o.prices["PokéMart"];
+    if(o.name&&pm&&!pm.raw)MART.add(o.name);
+    for(const v of Object.values(o))walk(v);
+  })(pr);
+  return MART;
+}
 const NOT_ITEM=new Set(["Rare Candy","Max Soup","Heart","Female","Male","Night","Day","Dusk","TM"]);
 const MEGA_STONE=/(ite|inite)( [XY])?$/i;
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -210,27 +239,34 @@ const seasonHidden=r=>{
   if(profile!=="season"||!r)return false;
   const h=prefs.seasonHide||[];
   if(r.coll&&(SEASON_ALWAYS.has(r.coll)||h.includes(r.coll)))return true;
-  return (r.hapEvo&&h.includes("Happiness"))||(r.itemEvo&&h.includes("Items"));
+  return (r.hapEvo&&h.includes("Happiness"))||(r.martEvo&&h.includes("MartItems"))||(r.otherEvo&&h.includes("OtherItems"));
 };
 function tagEvos(){
-  for(const r of ALL){r.hapEvo=false;r.itemEvo=false}
+  const mart=martItems();
+  for(const r of ALL){r.hapEvo=false;r.martEvo=false;r.otherEvo=false}
   for(const r of ALL)for(const e of r.evolves_into||[]){
     const t=BYNAME.get(e.to);
     if(!t||(t.spawns&&t.spawns.length))continue;
     const items=e.items||[],req=e.requirement||"";
     if(/happi/i.test(req)||items.includes("Heart"))t.hapEvo=true;
-    if(t.class!=="Mega"&&(/stone/i.test(req)||items.some(i=>!NOT_ITEM.has(i)&&!MEGA_STONE.test(i))))t.itemEvo=true;
+    if(t.class==="Mega")continue;
+    const used=items.filter(i=>!NOT_ITEM.has(i)&&!MEGA_STONE.test(i));
+    const st=req.match(/\b(\w+ Stone)\b/);
+    if(st&&!used.includes(st[1]))used.push(st[1]);
+    if(!used.length)continue;
+    if(used.every(i=>mart.has(i)))t.martEvo=true;else t.otherEvo=true;
   }
   let changed=true;
   while(changed){
     changed=false;
     for(const r of ALL){
-      if(!r.hapEvo&&!r.itemEvo)continue;
+      if(!r.hapEvo&&!r.martEvo&&!r.otherEvo)continue;
       for(const e of r.evolves_into||[]){
         const t=BYNAME.get(e.to);
         if(!t||(t.spawns&&t.spawns.length)||t.class==="Mega")continue;
         if(r.hapEvo&&!t.hapEvo){t.hapEvo=true;changed=true}
-        if(r.itemEvo&&!t.itemEvo){t.itemEvo=true;changed=true}
+        if(r.martEvo&&!t.martEvo){t.martEvo=true;changed=true}
+        if(r.otherEvo&&!t.otherEvo){t.otherEvo=true;changed=true}
       }
     }
   }
@@ -873,7 +909,7 @@ function setProfile(p){
   undoCustom=null;
   closeDetail();
   updateProfileUI();
-  if(relist){buildLists();validatePrefs();renderTabs();applyMode()}
+  if(relist){tagEvos();buildLists();validatePrefs();renderTabs();applyMode()}
   renderGrid();
   renderResult();
 }

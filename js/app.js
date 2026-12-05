@@ -4,7 +4,7 @@ const VIEWS=["home","dex","mydex","season","quiz","prices","bingo"];
 const BUNDLES={
   dex:["data/pokemon.js","js/clandex.js"],
   mydex:["data/pokemon.js","js/clandex.js"],
-  season:["data/pokemon.js","js/clandex.js"],
+  season:["?data/pricelist.js","data/pokemon.js","js/clandex.js"],
   quiz:["?data/quiz-data.js","data/pokemon.js","data/quiz-moves.js","data/quiz-badges.js","data/quiz-footprints.js","data/quiz-items.js","js/quiz.js","js/study.js"],
   prices:["data/pokemon.js","data/quiz-items.js","data/pricelist.js","data/avatars.js","js/prices.js"],
   bingo:["data/pokemon.js","js/bingo.js"]

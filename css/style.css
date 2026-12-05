@@ -102,6 +102,14 @@ button.tag.hot:hover{background:#ffe08a;border-color:#a87a00;text-decoration:und
 .filters input[type=search]{max-width:260px;padding:5px 10px}
 .filters select{width:auto;padding:5px 8px}
 .filters label{display:flex;gap:6px;align-items:center;user-select:none}
+.moref{flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:center;align-items:center;padding:8px 10px 2px;border-top:1px dashed var(--line)}
+.moref[hidden]{display:none}
+.fgroup{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fcap{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fcount{background:var(--red1);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;line-height:16px;font-weight:700}
+.fcount[hidden]{display:none}
+.caret{display:inline-block;transition:transform .15s}
+#btnMoreF[aria-expanded=true] .caret{transform:rotate(180deg)}
 .seasonHide{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .seasonHide label{gap:4px}
 .scroller{overflow:auto;max-height:var(--tableh)}
@@ -585,6 +593,9 @@ html:is([data-page=dex],[data-page=mydex])[data-theme=dark]:not([data-fx=off]) #
 .filters input[type=search],.filters .grow,.filters label:has(#fMap),.filters #btnManage,.filters>button{grid-column:1/-1;max-width:none;width:100%}
 .filters label{flex-direction:column;align-items:stretch;gap:3px;font-size:13px}
 .filters select{width:100%}
+.moref{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0 0}
+.fgroup{display:contents}
+.fcap,.moref>button{grid-column:1/-1}
 .filters label:has(input[type=checkbox]){flex-direction:row;align-items:center;grid-column:1/-1}
 .pr-wrap{padding:12px 8px 20px}
 .pr-table{font-size:12px}

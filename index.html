@@ -41,7 +41,6 @@
       <span class="state" id="saveState"></span>
       <button class="btn" id="btnMissing" type="button" hidden title="Paste the list of what you are missing; everything else gets registered">Missing list</button>
       <button class="btn" id="btnExport" type="button">Export</button>
-      <button class="btn" id="btnSite" type="button" title="Makes data/clan-dex.js for publishing the website">Export site file</button>
       <button class="btn" id="btnImport" type="button">Import</button>
       <button class="btn ghost" id="btnClear" type="button">Clear all</button>
       <input type="file" id="fileImport" accept=".json,application/json" hidden>
@@ -65,6 +64,7 @@
           <button type="button" data-bg-pick="aurora" aria-pressed="false"><i style="--c:#4dffb0"></i>Aurora</button>
           </div>
         </div>
+        <button class="mi sep" id="btnSite" type="button" role="menuitem" title="Makes data/clan-dex.js for publishing the website" hidden>Export site file</button>
         <button class="mi danger sep" id="btnWipe" type="button" role="menuitem" hidden>Clear all saved data</button>
       </div>
     </div>
@@ -127,10 +127,12 @@
       <div class="filters">
         <input type="search" id="filter" placeholder="Search for a Pokémon" aria-label="Search the Pokédex">
         <label>Map <select id="mapFilter" aria-label="Show only Pokémon found on this map"></select></label>
-        <label>Rarity <select id="rarFilter" aria-label="Spawn rarity"><option value="all">Any</option><option value="common">⚪ Common</option><option value="rare">⭐ Rare</option><option value="legendary">👑 Legendary</option><option value="ultra beast">🌀 Ultra Beast</option><option value="paradox">⏳ Paradox</option></select></label>
-        <label>Encounter <select id="encFilter" aria-label="Encounter type"><option value="all">Any</option><option value="grass">🌿 Grass</option><option value="water">💧 Water</option><option value="cave">⛰️ Cave</option><option value="land">🏞️ Land</option><option value="floor">🪜 Floor</option><option value="plant">⚡ Power Plant</option></select></label>
-        <label>Time <select id="tmFilter" aria-label="Day or night"><option value="all">Any</option><option value="day">☀️ Day</option><option value="night">🌙 Night</option></select></label>
-        <label>Variant <select id="varFilter" aria-label="Show only this variant"><option value="all">Any</option><option value="0">Normal</option><option value="1">Shiny</option><option value="2">Dark</option><option value="3">Mystic</option><option value="4">Metallic</option><option value="5">Shadow</option></select></label>
+        <button type="button" class="btn ghost small" id="btnMoreF" aria-expanded="false" aria-controls="moreF">Filters <span class="fcount" id="fCount" hidden></span><span class="caret" aria-hidden="true">▾</span></button>
+        <div class="moref" id="moreF" hidden>
+          <div class="fgroup"><span class="fcap">Pokémon</span><label>Variant <select id="varFilter" aria-label="Show only this variant"><option value="all">Any</option><option value="0">Normal</option><option value="1">Shiny</option><option value="2">Dark</option><option value="3">Mystic</option><option value="4">Metallic</option><option value="5">Shadow</option></select></label><label id="evoWrap">Evolves by <select id="evoFilter" aria-label="Show only Pokémon that evolve by this method"><option value="all">Any</option><option value="happy">💖 Happiness</option><option value="item">🎒 Any item</option><option value="mart">🛒 Pokémart item</option><option value="other">💎 Other item</option></select></label></div>
+          <div class="fgroup"><span class="fcap">Spawn</span><label>Rarity <select id="rarFilter" aria-label="Spawn rarity"><option value="all">Any</option><option value="common">⚪ Common</option><option value="rare">⭐ Rare</option><option value="legendary">👑 Legendary</option><option value="ultra beast">🌀 Ultra Beast</option><option value="paradox">⏳ Paradox</option></select></label><label>Encounter <select id="encFilter" aria-label="Encounter type"><option value="all">Any</option><option value="grass">🌿 Grass</option><option value="water">💧 Water</option><option value="cave">⛰️ Cave</option><option value="land">🏞️ Land</option><option value="floor">🪜 Floor</option><option value="plant">⚡ Power Plant</option></select></label><label>Time <select id="tmFilter" aria-label="Day or night"><option value="all">Any</option><option value="day">☀️ Day</option><option value="night">🌙 Night</option></select></label></div>
+          <button type="button" class="btn ghost small" id="btnClearF">Reset</button>
+        </div>
         <label id="onlyMissingWrap"><input type="checkbox" id="onlyMissing"> Only incomplete</label>
         <label class="seasonOnly" hidden>Season <select id="seasonMonth" aria-label="Season month"></select></label>
         <label class="seasonOnly" hidden>This season <select id="seasonFilter" aria-label="Caught this season"><option value="all">Any</option><option value="caught">Caught</option><option value="not">Not caught</option></select></label>

@@ -117,11 +117,15 @@ const menu=$("#setMenu"),gear=$("#btnSettings");
 let wipeTimer=0;
 function wipeReset(){clearTimeout(wipeTimer);const w=$("#btnWipe");w.textContent="Clear all saved data";w.dataset.arm=""}
 function setMenu(open){
-  if(open)$("#btnWipe").hidden=!isOwner();
+  if(open){
+    $("#btnWipe").hidden=!isOwner();
+    $("#btnSite").hidden=!(isOwner()&&!$("#app").hidden&&window.ClanDexApp&&ClanDexApp.profile==="clan");
+  }
   menu.hidden=!open;
   gear.setAttribute("aria-expanded",String(open));
   if(!open)wipeReset();
 }
+$("#btnSite").addEventListener("click",()=>setMenu(false));
 gear.addEventListener("click",e=>{e.stopPropagation();setMenu(menu.hidden)});
 document.addEventListener("click",e=>{if(!menu.hidden&&!e.target.closest(".setwrap"))setMenu(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden){setMenu(false);gear.focus()}});

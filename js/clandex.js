@@ -24,6 +24,7 @@ function needPrices(){
     if(!ALL.length)return;
     tagEvos();
     if(profile==="season"){buildLists();validatePrefs();renderTabs();applyMode();renderGrid()}
+    else if(prefs.evo!=="all")renderGrid();
   };
   el.onerror=()=>{martLoading=false};
   document.body.appendChild(el);
@@ -50,7 +51,7 @@ const monthLabel=id=>{const [y,m]=id.split("-").map(Number);return MONTHS[m-1]+"
 const validMonth=id=>/^\d{4}-(0[1-9]|1[0-2])$/.test(id||"");
 let seasonMonth=monthNow();
 
-let profile="clan",manage=false,RAW=null,custom={},undoCustom=null,editing=null,iconPending=undefined,ALL=[],BYNAME=new Map(),LISTS={},owned={},prefs={region:"all",group:"all",mode:"table",map:"all",rar:"all",enc:"all",tm:"all",vf:"all",onlyMissing:false,sf:"all",seasonHide:[]};
+let profile="clan",manage=false,RAW=null,custom={},undoCustom=null,editing=null,iconPending=undefined,ALL=[],BYNAME=new Map(),LISTS={},owned={},prefs={region:"all",group:"all",mode:"table",map:"all",rar:"all",enc:"all",tm:"all",vf:"all",onlyMissing:false,evo:"all",sf:"all",seasonHide:[]};
 let storageOK=true,selected=-1,dataStamp="",undoSnapshot=null,toastTimer=0,pendingImport=null;
 
 const $=s=>document.querySelector(s);
@@ -193,6 +194,8 @@ function init(data){
   $("#app").dataset.ready="1";
   $("#filter").value="";
   $("#onlyMissing").checked=!!prefs.onlyMissing;
+  if(!["all","happy","item","mart","other"].includes(prefs.evo))prefs.evo="all";
+  $("#evoFilter").value=prefs.evo;
   updateProfileUI();
   setSaveState(true);
 }
@@ -243,18 +246,21 @@ const seasonHidden=r=>{
 };
 function tagEvos(){
   const mart=martItems();
-  for(const r of ALL){r.hapEvo=false;r.martEvo=false;r.otherEvo=false}
+  for(const r of ALL){r.hapEvo=r.martEvo=r.otherEvo=r.needHap=r.needMart=r.needOther=false}
   for(const r of ALL)for(const e of r.evolves_into||[]){
     const t=BYNAME.get(e.to);
-    if(!t||(t.spawns&&t.spawns.length))continue;
+    if(!t)continue;
+    const wild=t.spawns&&t.spawns.length;
     const items=e.items||[],req=e.requirement||"";
-    if(/happi/i.test(req)||items.includes("Heart"))t.hapEvo=true;
+    if(/happi/i.test(req)||items.includes("Heart")){r.needHap=true;if(!wild)t.hapEvo=true}
     if(t.class==="Mega")continue;
     const used=items.filter(i=>!NOT_ITEM.has(i)&&!MEGA_STONE.test(i));
     const st=req.match(/\b(\w+ Stone)\b/);
     if(st&&!used.includes(st[1]))used.push(st[1]);
     if(!used.length)continue;
-    if(used.every(i=>mart.has(i)))t.martEvo=true;else t.otherEvo=true;
+    const m=used.every(i=>mart.has(i));
+    if(m)r.needMart=true;else r.needOther=true;
+    if(!wild){if(m)t.martEvo=true;else t.otherEvo=true}
   }
   let changed=true;
   while(changed){
@@ -568,6 +574,10 @@ function currentList(){
     else if(sf==="not")list=list.filter(r=>!(getMask(r.name)&r.vmask));
     return list;
   }
+  if(prefs.evo!=="all"){
+    const e=prefs.evo;
+    list=list.filter(r=>e==="happy"?r.needHap:e==="mart"?r.needMart:e==="other"?r.needOther:e==="item"?(r.needMart||r.needOther):true);
+  }
   if(vfOn()){
     const vi=+prefs.vf;
     list=list.filter(r=>(r.vmask>>vi)&1);
@@ -602,10 +612,11 @@ function ensureRow(idx){
 }
 function renderGrid(){
   const list=currentList();
-  const key=[profile,seasonMonth,prefs.sf,(prefs.seasonHide||[]).join(","),prefs.region,prefs.group,prefs.map,prefs.rar,prefs.enc,prefs.tm,prefs.vf,prefs.onlyMissing,$("#filter").value].join("|");
+  const key=[profile,seasonMonth,prefs.sf,(prefs.seasonHide||[]).join(","),prefs.region,prefs.group,prefs.map,prefs.rar,prefs.enc,prefs.tm,prefs.vf,prefs.onlyMissing,prefs.evo,$("#filter").value].join("|");
   if(key!==gridKey){gridKey=key;gridLim=GRID_CHUNK}
   const head=`<div class="hrow" role="row"><div role="columnheader">#</div><div role="columnheader"></div><div class="l" role="columnheader">Pokémon</div>${VARS.map((v,i)=>vfOn()&&i!==+prefs.vf?"":`<div role="columnheader">${v}</div>`).join("")}</div>`;
   $("#grid").classList.toggle("onevar",vfOn());
+  syncMoreF();
   $("#grid").innerHTML=head+(list.length?list.slice(0,gridLim).map(rowHTML).join("")+moreHTML(list.length):`<div class="empty">Nothing to show here.</div>`);
   updateStats();
   if(selected>=0){
@@ -648,6 +659,8 @@ function openDetail(idx){
     prefs.region="all";
     prefs.group="all";
     prefs.onlyMissing=false;
+    prefs.evo="all";
+    $("#evoFilter").value="all";
     prefs.sf="all";
     $("#seasonFilter").value="all";
     prefs.map="all";
@@ -882,9 +895,9 @@ function setSeasonMonth(id){
 function updateProfileUI(){
   const mine=profile==="mine",season=profile==="season",can=mine||season||adminOn();
   $("#btnMissing").hidden=!mine;
-  $("#btnSite").hidden=mine||season;
   document.querySelectorAll(".seasonOnly").forEach(el=>el.hidden=!season);
   $("#onlyMissingWrap").hidden=season;
+  $("#evoWrap").hidden=season;
   if(season){
     fillMonths();
     $("#seasonFilter").value=["all","caught","not"].includes(prefs.sf)?prefs.sf:"all";
@@ -1120,6 +1133,20 @@ $("#grid").addEventListener("click",e=>{if(e.target.closest("[data-gridmore]"))m
 for(const [id,k] of [["#rarFilter","rar"],["#encFilter","enc"],["#tmFilter","tm"],["#varFilter","vf"]])$(id).addEventListener("change",e=>{prefs[k]=e.target.value;persistPrefs();closeDetail();renderGrid()});
 $("#mapFilter").addEventListener("change",e=>{prefs.map=e.target.value;persistPrefs();closeDetail();renderGrid()});
 $("#onlyMissing").addEventListener("change",e=>{prefs.onlyMissing=e.target.checked;persistPrefs();renderGrid()});
+function syncMoreF(){
+  const n=[prefs.rar,prefs.enc,prefs.tm,prefs.vf,profile==="season"?"all":prefs.evo].filter(v=>v!=="all").length;
+  const c=$("#fCount");c.textContent=n;c.hidden=!n;
+  const open=!!prefs.moreF;
+  $("#moreF").hidden=!open;
+  $("#btnMoreF").setAttribute("aria-expanded",String(open));
+}
+$("#btnMoreF").addEventListener("click",()=>{prefs.moreF=!prefs.moreF;persistPrefs();syncMoreF()});
+$("#btnClearF").addEventListener("click",()=>{
+  prefs.rar=prefs.enc=prefs.tm=prefs.vf=prefs.evo="all";
+  for(const id of ["#rarFilter","#encFilter","#tmFilter","#varFilter","#evoFilter"])$(id).value="all";
+  persistPrefs();closeDetail();renderGrid();
+});
+$("#evoFilter").addEventListener("change",e=>{prefs.evo=e.target.value;persistPrefs();closeDetail();renderGrid()});
 $("#seasonFilter").addEventListener("change",e=>{prefs.sf=e.target.value;persistPrefs();closeDetail();renderGrid()});
 $("#seasonMonth").addEventListener("change",e=>setSeasonMonth(e.target.value));
 document.querySelectorAll("[data-shide]").forEach(cb=>cb.addEventListener("change",()=>{
@@ -1235,7 +1262,7 @@ $("#fileData").addEventListener("change",e=>{
   rd.readAsText(f);
 });
 
-window.ClanDexApp={setProfile};
+window.ClanDexApp={setProfile,get profile(){return profile}};
 if(window.VORTEX_DATA&&(window.VORTEX_DATA.pokemon||Object.keys(window.VORTEX_DATA).length)){
   loadState();
   init(window.VORTEX_DATA);

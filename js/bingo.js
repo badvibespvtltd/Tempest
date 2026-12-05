@@ -96,7 +96,7 @@ const TILES=[
  {id:"exp",short:"3m Exp",label:"Train 3m Exp",kind:"exp",need:EXP_GOAL,desc:"Train 3,000,000 Exp. Not a catch: add the Exp you trained below."},
  {id:"dmmRare",short:"D/M/M Rare",label:"Dark/Mys/Meta Rare (1 of each)",kind:"dmm",sp:isRare,vars:DMM,desc:"A Rare Pokémon in each of Dark, Mystic and Metallic. Rare means a first-stage Pokémon with wild spawn rarity “rare”, or any Starter. The three can be different Pokémon."},
  {id:"ssStarter",short:"S/S Starter",label:"1 Shiny or Shadow Starter",kind:"count",need:1,sp:isStarter,vars:SS,desc:"One Starter-class Pokémon in its Shiny or Shadow variant."},
- {id:"tapus",short:"Tapus",label:"Complete the Tapus",kind:"set",slots:set("Tapu Koko","Tapu Lele","Tapu Bulu","Tapu Fini"),desc:"Tapu Koko, Tapu Lele, Tapu Bulu and Tapu Fini, any variant."},
+ {id:"tapus",short:"Tapus",label:"Catch 3 of the Tapus",kind:"set",of:3,slots:set("Tapu Koko","Tapu Lele","Tapu Bulu","Tapu Fini"),desc:"Tapu Koko, Tapu Lele, Tapu Bulu and Tapu Fini, any variant. Any 3 of the 4 complete the tile."},
  {id:"clandex",short:"Clan Dex",label:"1 Clan Dex",kind:"clandex",need:1,desc:"One catch that fills a gap in the Clan Dex (a Pokémon and variant the clan has not registered). Checked against the published clan dex at the moment you log it."},
  {id:"creation",short:"Creation Trio",label:"Complete the Creation Trio",kind:"set",slots:set(["Dialga","Dialga (Origin)"],["Palkia","Palkia (Origin)"],["Giratina","Giratina (Origin)"]),desc:"Dialga, Palkia and Giratina (Origin forms are accepted), any variant."},
  {id:"mega",short:"Mega",label:"Catch and evolve into Mega",kind:"count",need:1,sp:isMega,desc:"One Mega Pokémon (log the Mega form)."},
@@ -108,11 +108,11 @@ const TILES=[
  {id:"ssMyth",short:"S/S Mythical",label:"1 Shiny or Shadow Mythical",kind:"count",need:1,sp:isMyth,vars:SS,desc:"One Mythical in its Shiny or Shadow variant."},
  {id:"evo",short:"Evo line",label:"Complete an evolution line from Rare and above",kind:"evo",desc:"Log every stage of one evolution line whose first stage is Rare or better (for example Bulbasaur, Ivysaur and Venusaur). Any variant."},
  {id:"dmmStarter",short:"D/M/M Starter",label:"Dark/Mys/Meta Starter (1 of each)",kind:"dmm",sp:isStarter,vars:DMM,desc:"A Starter in each of Dark, Mystic and Metallic."},
- {id:"ruins",short:"Ruins",label:"Complete the Treasure of Ruins",kind:"set",slots:set("Wo-Chien","Chien-Pao","Ting-Lu","Chi-Yu"),desc:"Wo-Chien, Chien-Pao, Ting-Lu and Chi-Yu, any variant."},
+ {id:"ruins",short:"Ruins",label:"Catch 3 of the Treasure of Ruin",kind:"set",of:3,slots:set("Wo-Chien","Chien-Pao","Ting-Lu","Chi-Yu"),desc:"Wo-Chien, Chien-Pao, Ting-Lu and Chi-Yu, any variant. Any 3 of the 4 complete the tile."},
  {id:"rotm",short:"ROTM",label:"ROTM",kind:"count",need:1,vars:[0],mk:S=>{const r=S.rotm?resolveName(S.rotm):null,n=r&&r.name;return sp=>!!n&&sp.name===n},desc:"This month’s Roamer of the Month ("+RULES.rotm+"). Previous ROTMs no longer count."},
  {id:"ub",short:"UB",label:"1 UB",kind:"count",need:1,sp:isUB,desc:"One Ultra Beast, any variant."},
  {id:"dmmLegend",short:"D/M/M Legendary",label:"Dark/Mys/Met Legendary (1 of each)",kind:"dmm",sp:isLegendary,vars:DMM,desc:"A Legendary (not a Mythical) in each of Dark, Mystic and Metallic."},
- {id:"forces",short:"Forces",label:"Complete the Forces of Nature",kind:"set",slots:S=>{const a=[["Tornadus","Tornadus (Therian)"],["Thundurus","Thundurus (Therian)"],["Landorus","Landorus (Therian)"]];if(!S||S.forcesFour)a.push(["Enamorus","Enamorus (Therian)"]);return a},desc:"Tornadus, Thundurus, Landorus and (by default) Enamorus. Therian forms are accepted. Change this in Rules."},
+ {id:"forces",short:"Forces",label:"Catch 3 of the Forces of Nature",kind:"set",of:3,slots:S=>{const a=[["Tornadus","Tornadus (Therian)"],["Thundurus","Thundurus (Therian)"],["Landorus","Landorus (Therian)"]];if(!S||S.forcesFour)a.push(["Enamorus","Enamorus (Therian)"]);return a},desc:"Tornadus, Thundurus, Landorus and Enamorus, any variant (Therian forms accepted). Any 3 of the 4 complete the tile."},
  {id:"roamLeg",short:"Roaming Leg.",label:"Roaming Legendary",kind:"count",need:1,sp:isRoamLeg,desc:"One Legendary that roams the map (for example Raikou, Entei, Suicune, Latias, Latios), any variant."}
 ];
 const TILE=Object.fromEntries(TILES.map(t=>[t.id,t]));
@@ -176,13 +176,13 @@ function evalTile(t,V,pl,S){
     }
     case"set":{
       const sl=t.slots(S);
-      o.need=sl.length;
+      o.need=Math.min(t.of||sl.length,sl.length);
       o.slots=sl.map(names=>{
         const m=V.filter(x=>names.includes(x.e.n));
         m.forEach(x=>o.hits.add(x.e.u));
         return{t:names[0],done:m.length>0,by:m[0]?m[0].e:null};
       });
-      o.cur=o.slots.filter(s=>s.done).length;
+      o.cur=Math.min(o.slots.filter(s=>s.done).length,o.need);
       break;
     }
     case"dmm":{
@@ -507,7 +507,7 @@ function buildRules(){
   return h("details",{class:"tb-rules"},h("summary",null,"Rules"),
     h("ul",{class:"tb-notes"},
       h("li",null,"Only catches dated 1–31 Dec count. Entries outside those dates are kept in the log but ignored."),
-      h("li",null,"Forces of Nature needs Tornadus, Thundurus, Landorus and Enamorus, one catch of each in any variant (Therian forms accepted)."),
+      h("li",null,"Forces of Nature, Treasure of Ruin and the Tapus each need only 3 of their 4 Pokémon, one catch of each in any variant (Therian forms accepted for Forces)."),
       h("li",null,"Koraidon and Miraidon count as Legendary (not Paradox), so they earn no freebie. Every other Paradox catch earns its own freebie, with no limit. Each freebie crosses off any one tile. Catches with the same Pokémon ID count once."),
       h("li",null,"The ROTM tile is this month’s Roamer of the Month: "+RULES.rotm+"."),
       h("li",null,"Rare means a first-stage Pokémon with the wild spawn rarity “rare” (evolved forms such as Pidgeotto do not count), plus every Starter, evolved forms included. Legendary excludes Mythicals; Mythicals are matched by name (Mew, Celebi, Jirachi, Deoxys, Phione, Manaphy, Darkrai, Shaymin, Arceus, Victini, Keldeo, Meloetta, Genesect, Diancie, Hoopa, Volcanion, Magearna, Marshadow, Zeraora, Meltan, Melmetal, Zarude, Pecharunt)."),

@@ -143,6 +143,11 @@ body.managing #dex{box-shadow:0 0 0 3px #e0a100}
 .ball[aria-pressed=true]{opacity:1;filter:none;filter:drop-shadow(0 1px 1px #0006)}
 .node .ball{width:30px;height:30px;filter:grayscale(.7)}
 .node .ball[aria-pressed=true]{filter:none}
+.ball.inclan{position:relative}
+.ball.inclan::after{content:"";position:absolute;right:1px;bottom:1px;width:7px;height:7px;border-radius:50%;background:#2ecc71;box-shadow:0 0 0 1.5px #fff}
+.ball.inclan:not([aria-pressed=true]){opacity:1;filter:none}
+.ball.inclan:not([aria-pressed=true]) svg{opacity:.3;filter:grayscale(.7)}
+body.managing .ball.inclan:not([aria-pressed=true]):hover svg{opacity:.65}
 .empty{padding:26px 14px;text-align:center;color:var(--muted)}
 .loader{max-width:640px;margin:40px auto;padding:20px}
 .loader h2{margin-top:0}

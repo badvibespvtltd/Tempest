@@ -88,8 +88,12 @@ function loadState(){
   }
   profile=location.hash==="#mydex"?"mine":location.hash==="#season"?"season":"clan";
   if(profile!=="clan")owned=loadOwned(profile);
+  refreshClanMask();
 }
 const adminOn=()=>typeof window.isOwner==="function"&&window.isOwner();
+/* Admin-only: in My Pokédex, mark balls whose variant the clan dex already has. */
+let clanMask=null;
+function refreshClanMask(){clanMask=profile==="mine"&&adminOn()?loadOwned("clan"):null}
 function seasonStore(){
   try{const o=JSON.parse(lsGet(LS_SEASON)||"{}");if(o&&o.months&&typeof o.months==="object")return o}catch(e){}
   return {months:{}};
@@ -469,8 +473,9 @@ function updateStats(){
 }
 
 function ballBtn(rec,vi,extra){
-  const on=isOwned(rec,vi);
-  return `<button type="button" class="ball" data-i="${rec.idx}" data-v="${vi}" aria-pressed="${on}" aria-label="${VARS[vi]} ${esc(rec.name)}" title="${VARS[vi]} ${esc(rec.name)}"><svg aria-hidden="true"><use href="#ball"/></svg></button>`;
+  const on=isOwned(rec,vi),inClan=clanMask&&((clanMask[rec.name]||0)>>vi)&1;
+  const lbl=`${VARS[vi]} ${esc(rec.name)}${inClan?" (in clan dex)":""}`;
+  return `<button type="button" class="ball${inClan?" inclan":""}" data-i="${rec.idx}" data-v="${vi}" aria-pressed="${on}" aria-label="${lbl}" title="${lbl}"><svg aria-hidden="true"><use href="#ball"/></svg></button>`;
 }
 function iconTag(rec,cls){
   return rec.iconData?`<img alt="" src="${rec.iconData}">`:rec.icon_file?`<img loading="lazy" alt="" src="data/icons/${encodeURIComponent(rec.icon_file)}">`:"";
@@ -918,6 +923,7 @@ function setProfile(p){
   profile=p;
   if(p==="season")seasonMonth=monthNow();
   owned=loadOwned(p);
+  refreshClanMask();
   undoSnapshot=null;
   undoCustom=null;
   closeDetail();
